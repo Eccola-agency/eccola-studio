@@ -82,6 +82,7 @@ En Supabase → SQL Editor ejecuta en orden:
 1. `supabase/migrations/20261208000001_schema.sql`
 2. `supabase/migrations/20261208000002_rls.sql`
 3. `supabase/migrations/20261208000003_storage.sql` (crea el bucket privado `eccola` y sus políticas)
+4. `supabase/migrations/20261208000004_grants.sql` (permisos de tablas; obligatorio en proyectos nuevos)
 
 O con la CLI: `supabase link --project-ref <ref> && supabase db push`.
 

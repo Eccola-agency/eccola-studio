@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rosa: #EB3772;
+  --color-lima: #C8D25E;
+  --color-lima-deep: #A9B33F;
+  --color-carbon: #252727;
+  --color-navy: #152C44;
+  --color-navy-soft: #1E3A57;
+  --color-crema: #FAF5EF;
+  --color-crema-deep: #F2EBE1;
+  --color-line: #E7DFD3;
+
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+
+  --radius-xl: 14px;
+  --shadow-soft: 0 1px 2px rgb(21 44 68 / 0.04), 0 8px 24px -12px rgb(21 44 68 / 0.12);
+  --shadow-pop: 0 12px 40px -12px rgb(21 44 68 / 0.28);
+
+  --animate-in: fade-in 160ms ease-out;
+  @keyframes fade-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-crema text-carbon font-sans; font-feature-settings: "ss01", "cv11"; }
+  ::selection { background: color-mix(in srgb, var(--color-rosa) 22%, transparent); }
+  h1, h2, h3 { @apply tracking-tight; }
+  input, textarea, select, button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--color-rosa); outline-offset: 2px; }
+}
+
+@layer components {
+  .display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.02em; }
+  .eyebrow { @apply text-[11px] font-medium uppercase tracking-[.14em] text-carbon/45; }
+  .surface { @apply bg-white/70 border border-line rounded-[var(--radius-xl)]; }
+  .hairline { @apply border-line; }
+  .input {
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-carbon placeholder:text-carbon/35
+      transition focus:border-navy/40 focus:outline-none focus:ring-4 focus:ring-navy/[.06];
+  }
+  .label { @apply mb-1.5 block text-xs font-medium text-carbon/60; }
+  .link { @apply underline decoration-carbon/20 underline-offset-4 hover:decoration-rosa; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: #d8cfc2 transparent; }
+
+  /* Editor enriquecido */
+  .prose-eccola { @apply text-sm leading-relaxed text-carbon; }
+  .prose-eccola p { @apply my-1.5; }
+  .prose-eccola ul { @apply my-1.5 list-disc pl-5; }
+  .prose-eccola ol { @apply my-1.5 list-decimal pl-5; }
+  .prose-eccola a { @apply text-rosa underline; }
+  .prose-eccola h3 { @apply mt-3 mb-1 text-base font-semibold; }
+  .prose-eccola strong { @apply font-semibold; }
+  .ProseMirror { outline: none; min-height: 5rem; }
+  .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-carbon/30; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

@@ -83,6 +83,7 @@ En Supabase → SQL Editor ejecuta en orden:
 2. `supabase/migrations/20261208000002_rls.sql`
 3. `supabase/migrations/20261208000003_storage.sql` (crea el bucket privado `eccola` y sus políticas)
 4. `supabase/migrations/20261208000004_grants.sql` (permisos de tablas; obligatorio en proyectos nuevos)
+5. `supabase/migrations/20261209000005_google.sql` (conexión con Google Drive)
 
 O con la CLI: `supabase link --project-ref <ref> && supabase db push`.
 
@@ -110,7 +111,11 @@ Usuarios (`profiles`), clientes, marca (`client_brand`), info interna (`client_i
 4. Actualiza `NEXT_PUBLIC_SITE_URL` y las Redirect URLs de Supabase con el dominio final.
 5. Configura SMTP propio en Supabase (Authentication → SMTP) para que las invitaciones salgan con el remitente de ECCOLA.
 
-## 7. Integraciones externas pendientes
+## 7. Integraciones externas
+
+- **Google Sheets:** crea un OAuth Client tipo *Web application* en Google Cloud (API de Google Drive habilitada, alcance `drive.file`), con URI de redirección `https://TU-DOMINIO/api/google/callback`. Agrega `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en Vercel y conecta la cuenta en Configuración. Sin esto, la parrilla se descarga como .xlsx con el mismo diseño.
+
+### Pendientes
 
 - **Publicación directa en redes:** la tabla `social_accounts` ya tiene `external_account_id` y `posts` tiene `publish_mode` (`manual`/`api`) y `external_post_id`. Activarlo requiere una app aprobada de Meta (Instagram Graph API, permisos `instagram_content_publish`), TikTok Content Posting API y/o LinkedIn Marketing API, OAuth por cliente y un worker que publique a la hora programada. Mientras tanto la app **no simula publicaciones**: todo se marca como “Gestión manual”.
 - **Correo de notificaciones:** hoy las notificaciones son in‑app (con tiempo real de Supabase y respaldo por sondeo). Para correo: crear una Edge Function o webhook de base de datos sobre `notifications` que envíe con Resend usando `RESEND_API_KEY`.

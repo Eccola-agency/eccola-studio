@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { FileSpreadsheet } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
+import { toast } from "sonner";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button, Field, Input, Modal, Select, Tabs } from "@/components/ui";
 import { MONTHS } from "@/lib/constants";
@@ -14,6 +15,9 @@ export function SheetExportModal({ open, onClose, clientId, monthId }: { open: b
   const now = new Date();
   const [f, setF] = useState({ client: clientId ?? "", month: monthId ?? "", year: now.getFullYear(), m: now.getMonth() + 1, rows: 12 });
   const sb = supabaseBrowser();
+  const [g, setG] = useState<{ configured: boolean; connected: boolean } | null>(null);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => { if (open) fetch("/api/google/status").then((r) => r.json()).then(setG).catch(() => setG(null)); }, [open]);
 
   useEffect(() => {
     if (!open || clientId) return;
@@ -34,8 +38,22 @@ export function SheetExportModal({ open, onClose, clientId, monthId }: { open: b
       footer={<>
         <Button variant="ghost" onClick={onClose}>Cerrar</Button>
         <a href={href ?? undefined} aria-disabled={!href} onClick={(e) => { if (!href) e.preventDefault(); }}>
-          <Button variant="primary" disabled={!href}><FileSpreadsheet className="h-3.5 w-3.5" />Descargar hoja</Button>
+          <Button variant={g?.connected ? "secondary" : "primary"} disabled={!href}><Download className="h-3.5 w-3.5" />Descargar .xlsx</Button>
         </a>
+        {g?.connected && (
+          <Button variant="primary" disabled={!href} loading={creating} onClick={async () => {
+            if (!href) return;
+            const win = window.open("about:blank", "_blank");
+            setCreating(true);
+            try {
+              const r = await fetch(href + "&drive=1"); const j = await r.json();
+              if (!r.ok) throw new Error(j.error);
+              if (win) win.location.href = j.url; else window.open(j.url, "_blank");
+              toast.success("Hoja creada en tu Google Drive");
+            } catch (e) { win?.close(); toast.error(e instanceof Error ? e.message : "Error"); }
+            finally { setCreating(false); }
+          }}><FileSpreadsheet className="h-3.5 w-3.5" />Crear en Google Sheets</Button>
+        )}
       </>}>
       <Tabs value={mode} onChange={setMode} className="mb-4" items={[{ value: "month", label: "Con el contenido del mes" }, { value: "blank", label: "En blanco" }]} />
       <div className="space-y-3">
@@ -63,7 +81,9 @@ export function SheetExportModal({ open, onClose, clientId, monthId }: { open: b
         )}
         <div className="rounded-lg bg-crema-deep/60 p-3 text-xs leading-relaxed text-carbon/65">
           Mismo diseño que tu parrilla: número, fecha, formato, copy in, copy out, foto y comentarios/inspo{mode === "month" ? ", ya llenos con lo que hay en la app (incluye las fotos)" : ""}.
-          <br /><b>Para abrirla en Google Sheets:</b> súbela a Google Drive → doble clic → <i>Abrir con Hojas de cálculo de Google</i> (o en Sheets: Archivo → Importar).
+          <br />{g?.connected
+            ? <>“Crear en Google Sheets” la guarda en tu Drive, en la carpeta <b>ECCOLA STUDIO · Parrillas</b>, y la abre.</>
+            : <><b>Para abrirla en Google Sheets:</b> súbela a Google Drive → doble clic → <i>Abrir con Hojas de cálculo de Google</i>. Conecta Google Drive en Configuración para crearla con un clic.</>}
         </div>
       </div>
     </Modal>

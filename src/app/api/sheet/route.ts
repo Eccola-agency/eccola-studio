@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { signAll } from "@/lib/deliverables";
 import { buildParrillaSheet } from "@/lib/sheet";
 import { MONTHS } from "@/lib/constants";
+import { uploadAsGoogleSheet } from "@/lib/google";
 import type { Client, ContentMonth, Post, Profile } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -43,6 +44,10 @@ export async function GET(req: NextRequest) {
   }
 
   const buf = await buildParrillaSheet({ title: name, year, month, posts, images, blankRows: Math.min(60, Math.max(1, Number(q.get("rows")) || 12)) });
+  if (q.get("drive")) {
+    try { return NextResponse.json({ url: await uploadAsGoogleSheet(name, buf) }); }
+    catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : "Error con Google Drive" }, { status: 400 }); }
+  }
   const safe = name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9 _.-]+/g, "").trim();
   return new Response(new Uint8Array(buf), {
     headers: {

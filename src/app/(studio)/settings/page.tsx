@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ExternalLink, Mail, MessageCircle, Plus, Users, X } from "lucide-react";
+import { ExternalLink, FileSpreadsheet, Mail, MessageCircle, Plus, Users, X } from "lucide-react";
+import { toast } from "sonner";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { must, useAutosave, useData, useSession } from "@/lib/hooks";
 import { Button, Field, Input, PageHeader, PageLoader, SaveIndicator, Textarea } from "@/components/ui";
@@ -104,6 +105,7 @@ export default function IdentityPage() {
               <Button size="sm" variant="ghost" onClick={() => setA({ ...a, business_links: [...a.business_links, { label: "", url: "" }] })}><Plus className="h-3.5 w-3.5" />Enlace</Button>
             </div>
           </section>
+          <GoogleDriveSection />
           <section>
             <h2 className="display mb-4 text-xl text-navy">Documentos PDF</h2>
             <Field label="Texto del pie de página" hint="Aparece en cada página de los entregables con branding ECCOLA"><Input value={a.pdf_footer ?? ""} onChange={set("pdf_footer")} /></Field>
@@ -111,5 +113,35 @@ export default function IdentityPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function GoogleDriveSection() {
+  const [st, setSt] = useState<{ configured: boolean; connected: boolean; email?: string | null } | null>(null);
+  const load = () => fetch("/api/google/status").then((r) => r.json()).then(setSt).catch(() => setSt(null));
+  useEffect(() => {
+    load();
+    const g = new URLSearchParams(window.location.search).get("google");
+    const msg: Record<string, [string, boolean]> = {
+      ok: ["Google Drive conectado", true], cancelled: ["Conexión cancelada", false], error: ["No se pudo conectar con Google. Intenta de nuevo.", false],
+      missing: ["Faltan GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en Vercel", false], forbidden: ["Solo administración puede conectar Google", false],
+    };
+    if (g && msg[g]) (msg[g][1] ? toast.success : toast.error)(msg[g][0]);
+  }, []);
+  return (
+    <section>
+      <h2 className="display mb-4 text-xl text-navy">Google Drive</h2>
+      <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-xl)] border border-line bg-white/50 p-5">
+        <FileSpreadsheet className="h-6 w-6 text-navy" />
+        <div className="min-w-0 flex-1 text-sm">
+          {!st ? "Revisando…" : !st.configured ? <span className="text-carbon/60">Pendiente de configurar: agrega GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en Vercel.</span>
+            : st.connected ? <>Conectado{st.email ? <> como <b>{st.email}</b></> : null}. Las parrillas se crean como Google Sheets en tu Drive.</>
+            : <span className="text-carbon/60">Conecta una cuenta de Google para crear parrillas directo en Google Sheets.</span>}
+        </div>
+        {st?.configured && (st.connected
+          ? <Button size="sm" variant="ghost" onClick={async () => { await fetch("/api/google/disconnect", { method: "POST" }); toast.success("Google Drive desconectado"); load(); }}>Desconectar</Button>
+          : <a href="/api/google/connect"><Button size="sm" variant="primary">Conectar Google Drive</Button></a>)}
+      </div>
+    </section>
   );
 }

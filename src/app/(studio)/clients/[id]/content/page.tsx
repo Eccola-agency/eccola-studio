@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense, use, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Copy, FileStack, LayoutTemplate, Plus, Save, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, FileSpreadsheet, FileStack, LayoutTemplate, Plus, Save, SlidersHorizontal } from "lucide-react";
+import { SheetExportModal } from "@/components/months/SheetExport";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { must, useData } from "@/lib/hooks";
 import { Button, PageLoader } from "@/components/ui";
@@ -19,7 +20,7 @@ function Parrilla({ id }: { id: string }) {
   const now = new Date();
   const year = Number(sp.get("y")) || now.getFullYear();
   const mon = Number(sp.get("m")) || now.getMonth() + 1;
-  const [modal, setModal] = useState<null | "post" | "dup" | "tpl" | "fromTpl">(null);
+  const [modal, setModal] = useState<null | "post" | "dup" | "tpl" | "fromTpl" | "sheet">(null);
   const [addDate, setAddDate] = useState<string | undefined>();
   const [showSettings, setShowSettings] = useState(false);
 
@@ -58,6 +59,7 @@ function Parrilla({ id }: { id: string }) {
             <Button size="sm" variant="ghost" onClick={() => setShowSettings(!showSettings)}><SlidersHorizontal className="h-3.5 w-3.5" />Objetivos y pilares</Button>
             <Button size="sm" variant="ghost" onClick={() => setModal("dup")}><Copy className="h-3.5 w-3.5" />Duplicar mes</Button>
             <Button size="sm" variant="ghost" onClick={() => setModal("tpl")}><Save className="h-3.5 w-3.5" />Guardar plantilla</Button>
+            <Button size="sm" variant="ghost" onClick={() => setModal("sheet")}><FileSpreadsheet className="h-3.5 w-3.5" />Google Sheets</Button>
             <Link href={`/clients/${id}/deliverables?month=${data.month.id}`}><Button size="sm"><FileStack className="h-3.5 w-3.5" />Entregable</Button></Link>
             <Button size="sm" variant="primary" onClick={() => { setAddDate(undefined); setModal("post"); }}><Plus className="h-3.5 w-3.5" />Publicación</Button>
           </div>
@@ -85,6 +87,7 @@ function Parrilla({ id }: { id: string }) {
             month={new Date(year, mon - 1, 1)} hrefFor={(p) => `/clients/${id}/posts/${p.id}`}
             onAdd={(d) => { setAddDate(d); setModal("post"); }} />
           <DuplicateMonthModal open={modal === "dup"} onClose={() => setModal(null)} month={data.month} onDone={go} />
+          <SheetExportModal open={modal === "sheet"} onClose={() => setModal(null)} clientId={id} monthId={data.month.id} />
           <TemplateFromMonth open={modal === "tpl"} onClose={() => setModal(null)} month={data.month} posts={data.posts} />
         </>
       )}

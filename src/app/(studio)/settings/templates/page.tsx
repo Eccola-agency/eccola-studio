@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2, X } from "lucide-react";
+import { FileSpreadsheet, Plus, Trash2, X } from "lucide-react";
+import { SheetExportModal } from "@/components/months/SheetExport";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { must, useData } from "@/lib/hooks";
 import { Button, Empty, Field, Input, Modal, PageHeader, PageLoader, Select, Tabs, Textarea, useConfirm } from "@/components/ui";
@@ -9,22 +10,35 @@ import { FORMATS, TASK_PRIORITY } from "@/lib/constants";
 import { fmtDate } from "@/lib/utils";
 import type { PostFormat, Template } from "@/lib/types";
 
-const KINDS: Record<string, string> = { month: "Parrillas", post: "Publicaciones", carousel: "Carruseles", reel: "Reels", task: "Tareas", campaign: "Campañas", presentation: "Presentaciones", approval: "Aprobación" };
+const KINDS: Record<string, string> = { sheet: "Google Sheets", month: "Parrillas", post: "Publicaciones", carousel: "Carruseles", reel: "Reels", task: "Tareas", campaign: "Campañas", presentation: "Presentaciones", approval: "Aprobación" };
 
 export default function TemplatesPage() {
-  const [kind, setKind] = useState("month");
+  const [kind, setKind] = useState("sheet");
   const [edit, setEdit] = useState<Partial<Template> | null>(null);
+  const [sheet, setSheet] = useState(false);
   const { confirm, node } = useConfirm();
   const { data, loading, reload } = useData(async () => must(await supabaseBrowser().from("templates").select("*").order("created_at", { ascending: false })) as Template[], []);
   const list = (data ?? []).filter((t) => t.kind === kind);
 
   return (
     <div className="animate-in">
-      <PageHeader eyebrow="Automatización" title="Plantillas" actions={kind !== "month" && <Button variant="primary" onClick={() => setEdit({ kind, name: "", data: defaultData(kind) })}><Plus className="h-3.5 w-3.5" />Plantilla</Button>}>
+      <PageHeader eyebrow="Automatización" title="Plantillas" actions={kind !== "month" && kind !== "sheet" && <Button variant="primary" onClick={() => setEdit({ kind, name: "", data: defaultData(kind) })}><Plus className="h-3.5 w-3.5" />Plantilla</Button>}>
         Reutiliza estructuras. Las plantillas de parrilla se crean desde cualquier mes con “Guardar plantilla”.
       </PageHeader>
-      <Tabs value={kind} onChange={setKind} className="mb-6" items={["month", "post", "carousel", "reel", "task"].map((k) => ({ value: k, label: KINDS[k] }))} />
-      {loading ? <PageLoader /> : list.length === 0 ? <Empty title={`Sin plantillas de ${KINDS[kind]?.toLowerCase()}`}>{kind === "month" ? "Abre una parrilla y usa “Guardar plantilla”." : "Crea una para acelerar el trabajo repetitivo."}</Empty> : (
+      <Tabs value={kind} onChange={setKind} className="mb-6" items={["sheet", "month", "post", "carousel", "reel", "task"].map((k) => ({ value: k, label: KINDS[k] }))} />
+      {kind === "sheet" ? (
+        <div className="max-w-2xl rounded-[var(--radius-xl)] border border-line bg-white/60 p-6">
+          <div className="mb-4 flex items-center gap-3"><FileSpreadsheet className="h-6 w-6 text-navy" /><h2 className="display text-2xl text-navy">Parrilla ECCOLA para Google Sheets</h2></div>
+          <p className="text-sm text-carbon/60">Genera la hoja con el formato de siempre (encabezado petróleo, número, fecha, formato, copy in, copy out, foto y comentarios/inspo). Puede ir vacía o llena con el contenido de cualquier parrilla de la app, fotos incluidas.</p>
+          <div className="mt-5 grid grid-cols-8 gap-px overflow-hidden rounded-lg border border-carbon/70 bg-carbon/70 text-[9px] font-semibold text-white">
+            {["NÚM.", "FECHA", "FORMATO", "", "COPY IN", "COPY OUT", "FOTO", "INSPO"].map((h, i) => <div key={i} className="bg-[#0C3440] px-1 py-2 text-center">{h}</div>)}
+            {Array.from({ length: 16 }).map((_, i) => <div key={i} className="h-8 bg-white text-center text-carbon">{i % 8 === 0 ? i / 8 + 1 : ""}</div>)}
+          </div>
+          <Button variant="primary" className="mt-5" onClick={() => setSheet(true)}><FileSpreadsheet className="h-3.5 w-3.5" />Crear hoja</Button>
+        </div>
+      ) : null}
+      <SheetExportModal open={sheet} onClose={() => setSheet(false)} />
+      {kind === "sheet" ? null : loading ? <PageLoader /> : list.length === 0 ? <Empty title={`Sin plantillas de ${KINDS[kind]?.toLowerCase()}`}>{kind === "month" ? "Abre una parrilla y usa “Guardar plantilla”." : "Crea una para acelerar el trabajo repetitivo."}</Empty> : (
         <ul className="divide-y divide-line border-y border-line">
           {list.map((t) => (
             <li key={t.id} className="flex items-center gap-4 py-3">

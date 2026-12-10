@@ -1,5 +1,14 @@
 import "server-only";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { registerStdFonts } from "pdfkit";
+import Helvetica from "pdfkit/standard-fonts/Helvetica";
+import HelveticaBold from "pdfkit/standard-fonts/HelveticaBold";
+import HelveticaOblique from "pdfkit/standard-fonts/HelveticaOblique";
+import TimesRoman from "pdfkit/standard-fonts/TimesRoman";
+import TimesBold from "pdfkit/standard-fonts/TimesBold";
+
+// En Vercel el paquete se empaqueta y pdfkit ya no encuentra sus fuentes estándar: se registran explícitamente
+registerStdFonts(Helvetica, HelveticaBold, HelveticaOblique, TimesRoman, TimesBold);
 import { DeliverablePdf } from "./DeliverablePdf";
 import { imageBuffers, type DeliverableData } from "../deliverables";
 

@@ -28,11 +28,13 @@ export function PostPreview({ post, clientName, logoUrl }: { post: Pick<Post, "f
         <span className="text-[13px] font-semibold">{clientName.toLowerCase().replace(/\s+/g, "")}</span>
       </div>
       <div className={cn("relative bg-crema-deep", vertical ? "aspect-[9/16] max-h-[520px] mx-auto" : "aspect-[4/5]")} style={!url && post.placeholder_color ? { background: post.placeholder_color } : undefined}>
-        {url ? (isVideo(current) ? <video src={url} className="h-full w-full object-cover" muted playsInline controls /> : (
+        {vertical && post.final_path && isVideo(post.final_path) && urls[post.final_path] ? (
+          <video src={urls[post.final_path]} poster={url && !isVideo(current) ? url : undefined} className="h-full w-full object-cover" playsInline controls preload="metadata" />
+        ) : url ? (isVideo(current) ? <video src={url} className="h-full w-full object-cover" muted playsInline controls /> : (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="" className="h-full w-full object-cover" />
         )) : <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-carbon/35"><ImageOff className="h-6 w-6" strokeWidth={1.3} />Pendiente de diseño</div>}
-        {post.format === "reel" && url && <Play className="absolute right-3 top-3 h-5 w-5 fill-white text-white drop-shadow" />}
+        {post.format === "reel" && url && !(post.final_path && isVideo(post.final_path)) && <Play className="absolute right-3 top-3 h-5 w-5 fill-white text-white drop-shadow" />}
         {isCarousel && paths.length > 1 && (
           <>
             {i > 0 && <button onClick={() => setI(i - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/85 p-1 shadow"><ChevronLeft className="h-4 w-4" /></button>}

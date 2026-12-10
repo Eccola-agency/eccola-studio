@@ -14,7 +14,7 @@ import { RichText } from "@/components/ui/RichText";
 import { PostPreview } from "./Preview";
 import { Comments } from "./Comments";
 import { VersionHistory } from "./History";
-import { CarouselGallery, ScenesEditor, SlidesEditor } from "./FormatEditors";
+import { CarouselGallery, ReelMedia, ScenesEditor, SlidesEditor } from "./FormatEditors";
 import { reviewPost, updatePost } from "@/lib/content";
 import { FORMATS, PLATFORMS, POST_STATUS, POST_STATUS_ORDER } from "@/lib/constants";
 import { useSignedUrl, downloadUrl } from "@/lib/storage";
@@ -201,6 +201,8 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
               )}
               {(edit.format === "reel" || edit.format === "video" || edit.format === "story") && (
                 <section className="space-y-5 pt-2">
+                  <h3 className="display text-lg text-navy">Video y portada</h3>
+                  <ReelMedia prefix={prefix} videoPath={edit.final_path} coverPath={edit.cover_path} onVideo={(p) => set("final_path", p)} onCover={(p) => set("cover_path", p)} />
                   <h3 className="display text-lg text-navy">Guion</h3>
                   <RichText value={edit.script} onChange={(v) => set("script", v)} placeholder="Guion completo, estructura o voz en off" />
                   <div>
@@ -220,11 +222,17 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
                 </section>
               ) : edit.format === "post" && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line px-4 py-3 text-xs text-carbon/55">
-                  ¿Esta pieza lleva varias imágenes?
-                  <Button size="sm" onClick={() => setEdit({ ...edit, format: "carousel", slides: edit.slides.length ? edit.slides : edit.cover_path ? [{ id: crypto.randomUUID(), text: "", image_path: edit.cover_path }] : [] })}>Convertir en carrusel</Button>
+                  ¿Esta pieza lleva varias imágenes o es video?
+                  <span className="flex gap-2">
+                    <Button size="sm" onClick={() => setEdit({ ...edit, format: "carousel", slides: edit.slides.length ? edit.slides : edit.cover_path ? [{ id: crypto.randomUUID(), text: "", image_path: edit.cover_path }] : [] })}>Convertir en carrusel</Button>
+                    <Button size="sm" onClick={() => setEdit({ ...edit, format: "reel" })}>Convertir en reel</Button>
+                  </span>
                 </div>
               )}
-              <div className="grid gap-5 sm:grid-cols-2">
+              {(edit.format === "reel" || edit.format === "video" || edit.format === "story") && (
+                <ReelMedia prefix={prefix} videoPath={edit.final_path} coverPath={edit.cover_path} onVideo={(p) => set("final_path", p)} onCover={(p) => set("cover_path", p)} />
+              )}
+              <div className={cn("grid gap-5 sm:grid-cols-2", (edit.format === "reel" || edit.format === "video" || edit.format === "story") && "hidden")}>
                 <div>
                   <span className="label">{edit.format === "reel" || edit.format === "video" ? "Portada" : edit.format === "carousel" ? "Portada (opcional; si la dejas vacía se usa la primera diapositiva)" : "Diseño / imagen principal"}</span>
                   <ImageSlot prefix={prefix} path={edit.cover_path} onChange={(p) => set("cover_path", p)} aspect={edit.format === "reel" || edit.format === "story" ? "aspect-[9/16]" : "aspect-[4/5]"} label="Subir diseño" accept="image/*,video/*" />

@@ -15,7 +15,12 @@ export async function uploadFile(prefix: string, file: File): Promise<string> {
   const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, file, {
     cacheControl: "3600", upsert: false, contentType: file.type || undefined,
   });
-  if (error) throw new Error(`No se pudo subir "${file.name}": ${error.message}`);
+  if (error) {
+    const big = /exceed|too large|maximum allowed size|413/i.test(error.message);
+    throw new Error(big
+      ? `"${file.name}" pesa ${(file.size / 1024 / 1024).toFixed(0)} MB y supera el límite de tu plan de Supabase (50 MB por archivo en el plan gratis). Comprime el video o sube de plan.`
+      : `No se pudo subir "${file.name}": ${error.message}`);
+  }
   return path;
 }
 

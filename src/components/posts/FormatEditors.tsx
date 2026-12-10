@@ -1,12 +1,14 @@
 "use client";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button, Input, Textarea } from "@/components/ui";
 import { DropZone, ImageSlot } from "@/components/ui/upload";
-import { useSignedUrls } from "@/lib/storage";
-import { uid } from "@/lib/utils";
+import { isVideo, uploadFile, useSignedUrls } from "@/lib/storage";
+import { errMsg, uid } from "@/lib/utils";
 import type { Scene, Slide } from "@/lib/types";
 
 function SortableItem({ id, children }: { id: string; children: (handle: React.ReactNode) => React.ReactNode }) {
@@ -144,6 +146,53 @@ function GalleryTile({ id, n, url, text, onRemove, disabled }: { id: string; n: 
         <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onRemove} aria-label="Quitar diapositiva"
           className="absolute right-1.5 top-1.5 rounded-md bg-white/90 p-1 text-rosa opacity-0 transition group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
       )}
+    </div>
+  );
+}
+
+/** Reel: video + portada (subida o tomada de un fotograma del video) */
+export function ReelMedia({ prefix, videoPath, coverPath, onVideo, onCover, disabled }: {
+  prefix: string; videoPath: string | null; coverPath: string | null; onVideo: (p: string | null) => void; onCover: (p: string | null) => void; disabled?: boolean;
+}) {
+  const videoUrl = useSignedUrls([videoPath])[videoPath ?? ""];
+  const ref = useRef<HTMLVideoElement>(null);
+  const [grabbing, setGrabbing] = useState(false);
+
+  async function grabFrame() {
+    const v = ref.current;
+    if (!v || !v.videoWidth) return toast.error("Reproduce o adelanta el video hasta el fotograma que quieres");
+    setGrabbing(true);
+    try {
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d")!.drawImage(v, 0, 0);
+      const blob: Blob = await new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("No se pudo capturar"))), "image/jpeg", 0.9));
+      onCover(await uploadFile(prefix, new File([blob], `portada-${Math.round(v.currentTime * 10) / 10}s.jpg`, { type: "image/jpeg" })));
+      toast.success("Portada tomada del video");
+    } catch (e) { toast.error(errMsg(e)); } finally { setGrabbing(false); }
+  }
+
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <div>
+        <span className="label">Video del reel</span>
+        {videoPath && videoUrl && isVideo(videoPath) ? (
+          <div className="group relative aspect-[9/16] overflow-hidden rounded-xl border border-line bg-carbon">
+            <video ref={ref} src={videoUrl} crossOrigin="anonymous" controls playsInline preload="metadata" className="h-full w-full object-contain" />
+            {!disabled && <button type="button" onClick={() => onVideo(null)} className="absolute right-2 top-2 rounded-md bg-white/90 p-1 text-rosa opacity-0 transition group-hover:opacity-100" aria-label="Quitar video"><Trash2 className="h-3.5 w-3.5" /></button>}
+          </div>
+        ) : (
+          <ImageSlot prefix={prefix} path={videoPath} onChange={onVideo} aspect="aspect-[9/16]" label="Subir video (MP4 / MOV)" accept="video/*" fit="contain" />
+        )}
+        {videoPath && videoUrl && !disabled && (
+          <Button size="sm" variant="ghost" className="mt-2" loading={grabbing} onClick={grabFrame}><ImagePlus className="h-3.5 w-3.5" />Usar este fotograma como portada</Button>
+        )}
+      </div>
+      <div>
+        <span className="label">Portada del reel</span>
+        <ImageSlot prefix={prefix} path={coverPath} onChange={onCover} aspect="aspect-[9/16]" label="Subir portada" accept="image/*" />
+        <p className="mt-2 text-[11px] text-carbon/40">Es la imagen que se ve en el grid de Instagram y en las presentaciones.</p>
+      </div>
     </div>
   );
 }

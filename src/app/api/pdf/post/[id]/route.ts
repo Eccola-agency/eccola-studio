@@ -6,7 +6,7 @@ import type { Post } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
@@ -20,4 +20,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   });
   if (!data) return NextResponse.json({ error: "Sin acceso" }, { status: 403 });
   return pdfResponse(await renderDeliverablePdf(data), `${data.client.trade_name} - ${p.title}`, req.nextUrl.searchParams.has("download"));
+}
+
+export async function GET(req: NextRequest, ctx: any) {
+  try { return await handler(req, ctx); }
+  catch (e) {
+    console.error("PDF error", e);
+    const msg = e instanceof Error ? `${e.name}: ${e.message}\n${(e.stack ?? "").split("\n").slice(1, 5).join("\n")}` : String(e);
+    return NextResponse.json({ error: "No se pudo generar el PDF", detail: msg }, { status: 500 });
+  }
 }

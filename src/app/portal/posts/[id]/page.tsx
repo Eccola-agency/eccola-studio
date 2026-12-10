@@ -52,6 +52,9 @@ export default function PortalPost({ params }: { params: Promise<{ id: string }>
           <div className="mt-3 flex flex-wrap gap-2">
             {post.cover_path && <Button size="sm" onClick={async () => window.open(await downloadUrl(post.cover_path!), "_blank")}><Download className="h-3.5 w-3.5" />Diseño</Button>}
             {post.final_path && <Button size="sm" onClick={async () => window.open(await downloadUrl(post.final_path!), "_blank")}><Download className="h-3.5 w-3.5" />Archivo final</Button>}
+            {post.format === "carousel" && post.slides.filter((s) => s.image_path).map((s, i) => (
+              <Button key={s.id} size="sm" variant="ghost" onClick={async () => window.open(await downloadUrl(s.image_path!), "_blank")}><Download className="h-3.5 w-3.5" />Slide {i + 1}</Button>
+            ))}
             <Button size="sm" variant="ghost" onClick={async () => { await navigator.clipboard.writeText([stripHtml(post.copy_out), post.hashtags].filter(Boolean).join("\n\n")); toast.success("Caption copiado"); }}><ClipboardCopy className="h-3.5 w-3.5" />Copiar caption</Button>
           </div>
         </div>

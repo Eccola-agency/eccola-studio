@@ -1,10 +1,11 @@
 "use client";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, arrayMove, rectSortingStrategy, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { GripVertical, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button, Input, Textarea } from "@/components/ui";
-import { ImageSlot } from "@/components/ui/upload";
+import { DropZone, ImageSlot } from "@/components/ui/upload";
+import { useSignedUrls } from "@/lib/storage";
 import { uid } from "@/lib/utils";
 import type { Scene, Slide } from "@/lib/types";
 
@@ -91,6 +92,58 @@ export function ScenesEditor({ scenes, onChange, disabled }: { scenes: Scene[]; 
         </SortableContext>
       </DndContext>
       {!disabled && <Button size="sm" variant="ghost" className="mt-3" onClick={() => onChange([...scenes, { id: uid(), description: "" }])}><Plus className="h-3.5 w-3.5" />Añadir escena</Button>}
+    </div>
+  );
+}
+
+/** Galería del carrusel: sube varias imágenes de una vez, reordénalas arrastrando y quita las que sobren */
+export function CarouselGallery({ slides, onChange, prefix, disabled }: { slides: Slide[]; onChange: (s: Slide[]) => void; prefix: string; disabled?: boolean }) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const urls = useSignedUrls(slides.map((s) => s.image_path));
+  const add = (r: { path: string; file: File }[]) => {
+    // Rellena primero las diapositivas sin imagen, luego crea nuevas
+    const next = [...slides];
+    const queue = [...r].sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }));
+    for (let i = 0; i < next.length && queue.length; i++) if (!next[i]!.image_path) next[i] = { ...next[i]!, image_path: queue.shift()!.path };
+    queue.forEach((q) => next.push({ id: uid(), text: "", image_path: q.path }));
+    onChange(next);
+  };
+  return (
+    <div>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e: DragEndEvent) => {
+        if (!e.over || e.active.id === e.over.id) return;
+        const ids = slides.map((s) => s.id);
+        onChange(arrayMove(slides, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id))));
+      }}>
+        <SortableContext items={slides.map((s) => s.id)} strategy={rectSortingStrategy}>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+            {slides.map((s, i) => <GalleryTile key={s.id} id={s.id} n={i + 1} url={s.image_path ? urls[s.image_path] : undefined} text={s.text} disabled={disabled}
+              onRemove={() => onChange(slides.filter((x) => x.id !== s.id))} />)}
+            {!disabled && (
+              <DropZone prefix={prefix} accept="image/*,video/*" multiple onUploaded={add} className="aspect-[4/5] px-2 py-0">
+                <ImagePlus className="mb-1.5 h-5 w-5" strokeWidth={1.5} /><span>Subir imágenes</span><span className="text-[10px] text-carbon/35">varias a la vez</span>
+              </DropZone>
+            )}
+          </div>
+        </SortableContext>
+      </DndContext>
+      {slides.length > 0 && <p className="mt-2 text-[11px] text-carbon/40">{slides.length} diapositivas · arrastra para cambiar el orden. La primera es la portada en el grid.</p>}
+    </div>
+  );
+}
+
+function GalleryTile({ id, n, url, text, onRemove, disabled }: { id: string; n: number; url?: string; text: string; onRemove: () => void; disabled?: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} {...attributes} {...listeners}
+      className={`group relative aspect-[4/5] cursor-grab overflow-hidden rounded-lg border border-line bg-crema-deep active:cursor-grabbing ${isDragging ? "z-10 shadow-pop" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {url ? <img src={url} alt="" draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[11px] text-carbon/40">{text || "Sin imagen"}</div>}
+      <span className="absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-[10px] font-semibold text-crema">{n}</span>
+      {!disabled && (
+        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onRemove} aria-label="Quitar diapositiva"
+          className="absolute right-1.5 top-1.5 rounded-md bg-white/90 p-1 text-rosa opacity-0 transition group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { RichText } from "@/components/ui/RichText";
 import { PostPreview } from "./Preview";
 import { Comments } from "./Comments";
 import { VersionHistory } from "./History";
-import { ScenesEditor, SlidesEditor } from "./FormatEditors";
+import { CarouselGallery, ScenesEditor, SlidesEditor } from "./FormatEditors";
 import { reviewPost, updatePost } from "@/lib/content";
 import { FORMATS, PLATFORMS, POST_STATUS, POST_STATUS_ORDER } from "@/lib/constants";
 import { useSignedUrl, downloadUrl } from "@/lib/storage";
@@ -193,7 +193,9 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
 
               {edit.format === "carousel" && (
                 <section className="pt-2">
-                  <h3 className="display mb-3 text-lg text-navy">Estructura del carrusel</h3>
+                  <h3 className="display mb-3 text-lg text-navy">Imágenes del carrusel</h3>
+                  <CarouselGallery slides={edit.slides} onChange={(s) => set("slides", s)} prefix={prefix} />
+                  <h3 className="display mb-3 mt-8 text-lg text-navy">Textos por diapositiva</h3>
                   <SlidesEditor slides={edit.slides} onChange={(s) => set("slides", s)} prefix={prefix} />
                 </section>
               )}
@@ -211,9 +213,20 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
             </div>
           ) : (
             <div className="space-y-6">
+              {edit.format === "carousel" ? (
+                <section>
+                  <span className="label">Imágenes del carrusel</span>
+                  <CarouselGallery slides={edit.slides} onChange={(s) => set("slides", s)} prefix={prefix} />
+                </section>
+              ) : edit.format === "post" && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line px-4 py-3 text-xs text-carbon/55">
+                  ¿Esta pieza lleva varias imágenes?
+                  <Button size="sm" onClick={() => setEdit({ ...edit, format: "carousel", slides: edit.slides.length ? edit.slides : edit.cover_path ? [{ id: crypto.randomUUID(), text: "", image_path: edit.cover_path }] : [] })}>Convertir en carrusel</Button>
+                </div>
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <span className="label">{edit.format === "reel" || edit.format === "video" ? "Portada" : "Diseño / imagen principal"}</span>
+                  <span className="label">{edit.format === "reel" || edit.format === "video" ? "Portada" : edit.format === "carousel" ? "Portada (opcional; si la dejas vacía se usa la primera diapositiva)" : "Diseño / imagen principal"}</span>
                   <ImageSlot prefix={prefix} path={edit.cover_path} onChange={(p) => set("cover_path", p)} aspect={edit.format === "reel" || edit.format === "story" ? "aspect-[9/16]" : "aspect-[4/5]"} label="Subir diseño" accept="image/*,video/*" />
                   <div className="mt-2 flex items-center gap-2 text-[11px] text-carbon/45">
                     Color temporal en el grid

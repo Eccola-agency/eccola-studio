@@ -41,9 +41,10 @@ export function supabaseAdmin() {
 export async function getSessionProfile(): Promise<Profile | null> {
   if (!isConfigured()) return null;
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-  const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
+  const { data: claims } = await sb.auth.getClaims();
+  const uid = claims?.claims?.sub;
+  if (!uid) return null;
+  const { data } = await sb.from("profiles").select("*").eq("id", uid).single();
   return (data as Profile) ?? null;
 }
 

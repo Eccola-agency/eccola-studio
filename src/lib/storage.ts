@@ -9,7 +9,26 @@ const TTL = 60 * 60; // 1 h
 
 export const MAX_UPLOAD_MB = 200;
 
-export async function uploadFile(prefix: string, file: File): Promise<string> {
+/** Reduce fotos muy pesadas (p. ej. del celular) a 2400 px máx. Instagram publica a 1080 px. */
+async function shrinkImage(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 1.5 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 4 * 1024 * 1024) return file;
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const keepAlpha = file.type === "image/png";
+    const blob: Blob | null = await new Promise((ok) => c.toBlob(ok, keepAlpha ? "image/png" : "image/jpeg", 0.9));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.(heic|heif|webp)$/i, ".jpg"), { type: blob.type });
+  } catch { return file; }
+}
+
+export async function uploadFile(prefix: string, input: File): Promise<string> {
+  // La biblioteca conserva el archivo original; diseños de publicaciones y marca se optimizan
+  const file = /\/(posts|brand)\//.test(prefix + "/") ? await shrinkImage(input) : input;
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`El archivo supera ${MAX_UPLOAD_MB} MB`);
   const path = `${prefix.replace(/\/$/, "")}/${safeFileName(file.name)}`;
   const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, file, {

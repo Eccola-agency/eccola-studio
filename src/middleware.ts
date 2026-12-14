@@ -26,7 +26,10 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims verifica la firma del token localmente (claves asimétricas de Supabase, se cachean);
+  // solo consulta al servidor de Auth si el token expiró o el proyecto usa claves antiguas.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   if (!user && !isPublic) {
     const to = new URL("/login", request.url);
     if (path !== "/") to.searchParams.set("next", path);

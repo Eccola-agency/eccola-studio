@@ -91,14 +91,29 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
             <h2 className="display mb-12 text-4xl text-navy">Fichas de publicación</h2>
             <div className="space-y-20">
               {d.posts.map((p, i) => (
-                <article key={p.id} className="grid gap-8 break-inside-avoid md:grid-cols-[300px_1fr]">
-                  <div>
+                <article key={p.id} className="break-inside-avoid">
+                  {p.format === "carousel" && p.slides.length > 1 && (
+                    <div className="mb-8">
+                      <p className="eyebrow mb-3">Carrusel · {p.slides.length} imágenes</p>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                        {p.slides.map((s, si) => (
+                          <figure key={s.id}>
+                            <div className="relative aspect-[4/5] overflow-hidden rounded-lg border border-line bg-crema-deep">
+                              {s.image_path && d.urls[s.image_path] ? <img src={d.urls[s.image_path]} alt={`Diapositiva ${si + 1}`} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-xs text-carbon/40">En diseño</div>}
+                              <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-crema">{si + 1}</span>
+                            </div>
+                            {(s.text || s.copy_in) && <figcaption className="mt-1.5 text-xs text-carbon/70">{[s.text, s.copy_in].filter(Boolean).join(" — ")}</figcaption>}
+                          </figure>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                <div className={`grid gap-8 ${p.format === "carousel" && p.slides.length > 1 ? "" : "md:grid-cols-[300px_1fr]"}`}>
+                  <div className={p.format === "carousel" && p.slides.length > 1 ? "hidden" : ""}>
                     <div className={`overflow-hidden rounded-xl bg-crema-deep ${p.format === "reel" || p.format === "story" ? "aspect-[9/16]" : "aspect-[4/5]"}`} style={!cover(p) && p.placeholder_color ? { background: p.placeholder_color } : undefined}>
                       {cover(p) ? <img src={cover(p)} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-carbon/40">Diseño en proceso</div>}
                     </div>
-                    {p.format === "carousel" && p.slides.length > 1 && (
-                      <div className="mt-2 grid grid-cols-5 gap-1">{p.slides.map((s) => <div key={s.id} className="aspect-[4/5] overflow-hidden rounded bg-crema-deep">{s.image_path && d.urls[s.image_path] && <img src={d.urls[s.image_path]} alt="" className="h-full w-full object-cover" />}</div>)}</div>
-                    )}
+
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -126,6 +141,7 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
                       <ul className="mt-4 space-y-1 text-sm">{d.comments[p.id]!.map((c) => <li key={c.id}><b>{c.profiles?.full_name ?? c.profiles?.email}:</b> {c.body}</li>)}</ul>
                     )}
                   </div>
+                </div>
                 </article>
               ))}
             </div>

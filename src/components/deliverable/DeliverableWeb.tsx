@@ -118,7 +118,7 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs text-carbon/45">#{p.number ?? i + 1} · {FORMATS[p.format]} · {PLATFORMS[p.platform] ?? p.platform}</span>
+                      <span className="text-xs text-carbon/45">#{i + 1} · {FORMATS[p.format]} · {PLATFORMS[p.platform] ?? p.platform}</span>
                       {sec.approval && <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${POST_STATUS[p.status].chip}`}>{POST_STATUS[p.status].label}</span>}
                     </div>
                     <h3 className="display mt-2 text-3xl text-navy">{p.title}</h3>

@@ -9,6 +9,7 @@ import { PostCards, PostTable } from "./PostTable";
 import { FORMATS, PLATFORMS, POST_STATUS, POST_STATUS_ORDER } from "@/lib/constants";
 import { errMsg } from "@/lib/utils";
 import type { Post, PostStatus, Profile } from "@/lib/types";
+import { chronoSort } from "@/lib/feed";
 
 export type BoardPost = Post & { clients?: { trade_name: string; accent_color: string | null } };
 type View = "table" | "calendar" | "cards";
@@ -34,8 +35,7 @@ export function PostBoard({ posts, setPosts, month, hrefFor, onAdd, reload, show
     (!status || status.split(",").includes(p.status)) && (!format || p.format === format) &&
     (!platform || p.platform === platform) && (!pillar || p.pillar === pillar) && (!owner || p.owner_id === owner),
   ), [posts, q, status, format, platform, pillar, owner]);
-  const sorted = useMemo(() => [...filtered].sort((a, b) =>
-    (a.number ?? 999) - (b.number ?? 999) || (a.scheduled_date ?? "9").localeCompare(b.scheduled_date ?? "9")), [filtered]);
+  const sorted = useMemo(() => chronoSort(filtered), [filtered]);
   const filtering = !!(q || status || format || platform || pillar || owner);
 
   async function move(id: string, date: string) {
@@ -139,11 +139,11 @@ export function PostBoard({ posts, setPosts, month, hrefFor, onAdd, reload, show
           Crea publicaciones una por una, duplica un mes anterior o parte de una plantilla.
         </Empty>
       ) : view === "table" ? (
-        sorted.length ? <PostTable posts={sorted} hrefFor={hrefFor} selected={selected} setSelected={setSelected} onReorder={allowReorder && !filtering ? reorder : undefined} showClient={showClient} /> : <p className="py-10 text-center text-sm text-carbon/45">Sin resultados con estos filtros.</p>
+        sorted.length ? <PostTable posts={sorted} hrefFor={hrefFor} selected={selected} setSelected={setSelected} onReorder={undefined} showClient={showClient} /> : <p className="py-10 text-center text-sm text-carbon/45">Sin resultados con estos filtros.</p>
       ) : view === "calendar" ? (
         <PostCalendar month={month} posts={filtered} hrefFor={hrefFor} onMove={move} onAdd={onAdd} showClient={showClient} />
       ) : (
-        <PostCards posts={sorted} hrefFor={hrefFor} selected={selected} setSelected={setSelected} onReorder={allowReorder && !filtering ? reorder : undefined} />
+        <PostCards posts={sorted} hrefFor={hrefFor} selected={selected} setSelected={setSelected} onReorder={undefined} />
       )}
       {node}
     </div>

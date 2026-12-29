@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { BUCKET } from "./constants";
+import { chronoSort } from "./feed";
 import type { AgencySettings, Approval, Client, ClientBrand, Comment, ContentMonth, Deliverable, DeliverableSections, Post } from "./types";
 
 export type PdfImage = { data: Buffer; format: "jpg" | "png" };
@@ -45,7 +46,7 @@ export async function loadDeliverableData(sb: SupabaseClient, opts: {
   else if (opts.monthId) q = q.eq("month_id", opts.monthId);
   if (opts.onlyClientVisible) q = q.in("status", CLIENT_VISIBLE);
   const { data: posts } = await q.order("scheduled_date", { nullsFirst: false }).order("number", { nullsFirst: false });
-  const list = (posts ?? []) as Post[];
+  const list = chronoSort((posts ?? []) as Post[]);
   const ids = list.map((p) => p.id);
   const comments: Record<string, Comment[]> = {};
   const approvals: Record<string, Approval[]> = {};

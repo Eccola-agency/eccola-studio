@@ -13,6 +13,8 @@ import { QuickPostModal } from "@/components/posts/QuickCreate";
 import { DuplicateMonthModal, FromTemplateModal, MonthSettings, TemplateFromMonth } from "@/components/months/MonthTools";
 import { MONTHS } from "@/lib/constants";
 import type { ContentMonth, Profile } from "@/lib/types";
+import { useEffect } from "react";
+import { chronoSort } from "@/lib/feed";
 
 function Parrilla({ id }: { id: string }) {
   const sp = useSearchParams();
@@ -31,6 +33,18 @@ function Parrilla({ id }: { id: string }) {
     const team = must(await sb.from("profiles").select("*").in("role", ["admin", "collaborator"]).eq("is_active", true)) as Profile[];
     return { month: month as ContentMonth | null, posts, team };
   }, [id, year, mon]);
+
+  // El número de publicación sigue el orden cronológico de la parrilla
+  useEffect(() => {
+    if (!data?.posts.length) return;
+    const ordered = chronoSort(data.posts.filter((p) => p.status !== "archived"));
+    const changes = ordered.map((p, i) => ({ id: p.id, number: i + 1 })).filter((c) => data.posts.find((p) => p.id === c.id)!.number !== c.number);
+    if (!changes.length) return;
+    const map = new Map(changes.map((c) => [c.id, c.number]));
+    setData({ ...data, posts: data.posts.map((p) => (map.has(p.id) ? { ...p, number: map.get(p.id)! } : p)) });
+    const sb = supabaseBrowser();
+    Promise.all(changes.map((c) => sb.from("posts").update({ number: c.number }).eq("id", c.id))).catch(() => {});
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (y: number, m: number) => router.push(`/clients/${id}/content?y=${y}&m=${m}`);
   const prev = () => (mon === 1 ? go(year - 1, 12) : go(year, mon - 1));

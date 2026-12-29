@@ -4,6 +4,7 @@ import { signAll } from "@/lib/deliverables";
 import { buildParrillaSheet } from "@/lib/sheet";
 import { MONTHS } from "@/lib/constants";
 import { uploadAsGoogleSheet } from "@/lib/google";
+import { chronoSort } from "@/lib/feed";
 import type { Client, ContentMonth, Post, Profile } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
     year = cm.year; month = cm.month;
     const { data: p } = await sb.from("posts").select("*").eq("month_id", cm.id).neq("status", "archived")
       .order("number", { nullsFirst: false }).order("scheduled_date", { nullsFirst: false });
-    posts = (p ?? []) as Post[];
+    posts = chronoSort((p ?? []) as Post[]);
     images = await signAll(sb, posts.map((x) => x.cover_path ?? x.slides.find((s) => s.image_path)?.image_path));
     name = `PARRILLA ${cm.clients.trade_name.toUpperCase()} - ${MONTHS[month - 1]} ${year}`;
   } else {

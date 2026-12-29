@@ -168,7 +168,7 @@ export function DeliverablePdf({ d, imgs }: { d: DeliverableData; imgs: Record<s
           <Page key={p.id} size="A4" orientation="landscape" style={s.page}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
               <View style={{ flex: 1, paddingRight: 16 }}>
-                <Text style={s.eyebrow}>Publicación {p.number ?? idx + 1} · {FORMATS[p.format]}{isCarousel ? ` de ${p.slides.length} imágenes` : ""} · {PLATFORMS[p.platform] ?? p.platform}</Text>
+                <Text style={s.eyebrow}>Publicación {idx + 1} · {FORMATS[p.format]}{isCarousel ? ` de ${p.slides.length} imágenes` : ""} · {PLATFORMS[p.platform] ?? p.platform}</Text>
                 <Text style={{ ...s.h1, fontSize: 22 }}>{p.title}</Text>
                 <Text style={{ marginTop: 4, color: C.muted }}>
                   {p.scheduled_date ? format(new Date(p.scheduled_date + "T12:00:00"), "EEEE d 'de' MMMM", { locale: es }) : "Sin fecha"}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)} h` : ""}{p.pillar ? ` · ${p.pillar}` : ""}

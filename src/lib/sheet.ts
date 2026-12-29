@@ -62,7 +62,7 @@ export async function buildParrillaSheet(input: SheetInput) {
 
   const rows = input.posts.length
     ? input.posts.map((p, i) => ({
-        num: p.number ?? i + 1,
+        num: i + 1,
         date: p.scheduled_date ? new Date(p.scheduled_date + "T12:00:00") : null,
         format: FORMATS[p.format],
         pillar: p.pillar ?? "",

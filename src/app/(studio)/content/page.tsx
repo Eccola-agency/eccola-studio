@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { addMonths, endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -17,6 +17,14 @@ function Content() {
   const [anchor, setAnchor] = useState(() => startOfMonth(new Date()));
   const [allDates, setAllDates] = useState(!!initialStatus);
   const [add, setAdd] = useState<string | null | undefined>(undefined);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    supabaseBrowser().from("content_months").select("year,month").order("year", { ascending: false }).order("month", { ascending: false }).limit(1)
+      .then(({ data: rows }: { data: { year: number; month: number }[] | null }) => {
+        if (rows?.[0]) setAnchor(new Date(rows[0].year, rows[0].month - 1, 1));
+        setReady(true);
+      });
+  }, []);
   const { data, setData, loading, reload } = useData(async () => {
     const sb = supabaseBrowser();
     let q = sb.from("posts").select("*, clients(trade_name,accent_color)").neq("status", "archived").order("scheduled_date", { nullsFirst: false }).limit(500);
@@ -43,7 +51,7 @@ function Content() {
           <Button variant="primary" onClick={() => setAdd(null)}><Plus className="h-3.5 w-3.5" />Publicación</Button>
         </div>
       </div>
-      {loading || !data ? <PageLoader /> : (
+      {!ready || loading || !data ? <PageLoader /> : (
         <PostBoard posts={data.posts} setPosts={(fn) => setData({ ...data, posts: fn(data.posts) })} reload={reload} team={data.team} showClient
           month={anchor} hrefFor={(p) => `/clients/${p.client_id}/posts/${p.id}`} initialStatus={initialStatus} allowReorder={false} onAdd={(d) => setAdd(d ?? null)} />
       )}

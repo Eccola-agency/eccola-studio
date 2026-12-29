@@ -27,7 +27,7 @@ function Parrilla({ id }: { id: string }) {
   const [resolving, setResolving] = useState(!hasMonth);
   useEffect(() => {
     if (hasMonth) { setResolving(false); return; }
-    supabaseBrowser().from("content_months").select("year,month").eq("client_id", id).order("created_at", { ascending: false }).limit(1)
+    supabaseBrowser().from("content_months").select("year,month").eq("client_id", id).order("year", { ascending: false }).order("month", { ascending: false }).limit(1)
       .then(({ data: rows }: { data: { year: number; month: number }[] | null }) => {
         const last = rows?.[0];
         if (last) router.replace(`/clients/${id}/content?y=${last.year}&m=${last.month}`);

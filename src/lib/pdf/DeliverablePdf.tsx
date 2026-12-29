@@ -1,5 +1,6 @@
 import { Document, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { feedSort } from "../feed";
+import { splitCaption } from "../caption";
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
 import { FORMATS, MONTHS, PLATFORMS, POST_STATUS } from "../constants";
@@ -161,6 +162,7 @@ export function DeliverablePdf({ d, imgs }: { d: DeliverableData; imgs: Record<s
 
       {sec.posts && d.posts.map((p, idx) => {
         const isCarousel = p.format === "carousel" && p.slides.length > 0;
+        const cap = splitCaption(p);
         const vertical = p.format === "reel" || p.format === "story" || p.format === "video";
         const perRow = isCarousel ? Math.min(5, Math.max(p.slides.length, 3)) : 0;
         const tileW = isCarousel ? Math.floor((750 - (perRow - 1) * 10) / perRow) : 0;
@@ -189,21 +191,18 @@ export function DeliverablePdf({ d, imgs }: { d: DeliverableData; imgs: Record<s
                             <Text style={{ position: "absolute", top: 4, left: 0, width: 15, color: C.crema, fontSize: 7, lineHeight: 1, fontFamily: "Helvetica-Bold", textAlign: "center" }}>{ri * perRow + i + 1}</Text>
                           </View>
                         </View>
-                        {(sl.text || sl.copy_in) ? <Text style={{ fontSize: 7.5, marginTop: 4, color: C.carbon }}>{[sl.text, sl.copy_in].filter(Boolean).join(" — ")}</Text> : null}
                       </View>
                     ))}
                   </View>
                 ))}
                 <View style={{ flexDirection: "row", marginTop: 4 }}>
                   <View style={{ flex: 1, paddingRight: 24 }}>
-                    <Field label="Concepto">{p.concept}</Field>
-                    <Field label="Hook">{p.hook}</Field>
-                    <Field label="Copy in">{p.copy_in}</Field>
+                    <Field label="Hook">{cap.hook}</Field>
+                    <Field label="Cuerpo">{cap.body}</Field>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Field label="Copy out">{stripHtml(p.copy_out)}</Field>
-                    <Field label="CTA">{p.cta}</Field>
-                    <Field label="Hashtags">{p.hashtags}</Field>
+                    <Field label="CTA">{cap.cta}</Field>
+                    <Field label="Hashtags">{cap.hashtags}</Field>
                   </View>
                 </View>
               </>
@@ -213,12 +212,10 @@ export function DeliverablePdf({ d, imgs }: { d: DeliverableData; imgs: Record<s
                   <Img d={d} imgs={imgs} path={p.cover_path} style={{ width: vertical ? 220 : 280, height: vertical ? 391 : 350, borderRadius: 4 }} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field label="Concepto">{p.concept}</Field>
-                  <Field label="Hook">{p.hook}</Field>
-                  <Field label="Copy in">{p.copy_in}</Field>
-                  <Field label="Copy out">{stripHtml(p.copy_out)}</Field>
-                  <Field label="CTA">{p.cta}</Field>
-                  <Field label="Hashtags">{p.hashtags}</Field>
+                  <Field label="Hook">{cap.hook}</Field>
+                  <Field label="Cuerpo">{cap.body}</Field>
+                  <Field label="CTA">{cap.cta}</Field>
+                  <Field label="Hashtags">{cap.hashtags}</Field>
                   {(p.script || p.scenes.length > 0) && (
                     <View style={{ marginTop: 6 }}>
                       <Field label="Guion">{stripHtml(p.script)}</Field>

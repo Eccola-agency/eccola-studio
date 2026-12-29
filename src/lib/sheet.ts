@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import sharp from "sharp";
 import { FORMATS, MONTHS } from "./constants";
 import { stripHtml } from "./utils";
+import { fullCaption } from "./caption";
 import type { Post } from "./types";
 
 /** Estilo de la parrilla de referencia de ECCOLA (encabezado petróleo, texto blanco, filas altas con bordes) */
@@ -66,8 +67,8 @@ export async function buildParrillaSheet(input: SheetInput) {
         date: p.scheduled_date ? new Date(p.scheduled_date + "T12:00:00") : null,
         format: FORMATS[p.format],
         pillar: p.pillar ?? "",
-        copyIn: [p.hook && `HOOK: ${p.hook}`, p.copy_in, ...(p.format === "carousel" ? p.slides.map((s, j) => `Slide ${j + 1}: ${s.text}${s.copy_in ? ` — ${s.copy_in}` : ""}`) : [])].filter(Boolean).join("\n"),
-        copyOut: [stripHtml(p.copy_out), p.cta && `CTA: ${p.cta}`, p.hashtags].filter(Boolean).join("\n\n"),
+        copyIn: [p.copy_in, ...(p.format === "carousel" ? p.slides.map((s, j) => `Slide ${j + 1}: ${s.text}${s.copy_in ? ` — ${s.copy_in}` : ""}`) : [])].filter(Boolean).join("\n"),
+        copyOut: fullCaption(p),
         notes: [p.concept, p.visual_references, stripHtml(p.design_notes)].filter(Boolean).join("\n\n"),
         cover: p.cover_path ?? p.slides.find((s) => s.image_path)?.image_path ?? null,
       }))

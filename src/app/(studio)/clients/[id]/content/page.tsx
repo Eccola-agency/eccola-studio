@@ -20,8 +20,20 @@ function Parrilla({ id }: { id: string }) {
   const sp = useSearchParams();
   const router = useRouter();
   const now = new Date();
+  const hasMonth = !!(sp.get("y") && sp.get("m"));
   const year = Number(sp.get("y")) || now.getFullYear();
   const mon = Number(sp.get("m")) || now.getMonth() + 1;
+  // Sin mes en la URL: abrir la parrilla creada más recientemente
+  const [resolving, setResolving] = useState(!hasMonth);
+  useEffect(() => {
+    if (hasMonth) { setResolving(false); return; }
+    supabaseBrowser().from("content_months").select("year,month").eq("client_id", id).order("created_at", { ascending: false }).limit(1)
+      .then(({ data: rows }: { data: { year: number; month: number }[] | null }) => {
+        const last = rows?.[0];
+        if (last) router.replace(`/clients/${id}/content?y=${last.year}&m=${last.month}`);
+        else setResolving(false);
+      });
+  }, [hasMonth, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [modal, setModal] = useState<null | "post" | "dup" | "tpl" | "fromTpl" | "sheet">(null);
   const [addDate, setAddDate] = useState<string | undefined>();
   const [showSettings, setShowSettings] = useState(false);
@@ -80,7 +92,7 @@ function Parrilla({ id }: { id: string }) {
         )}
       </div>
 
-      {loading || !data ? <PageLoader /> : !data.month ? (
+      {resolving || loading || !data ? <PageLoader /> : !data.month ? (
         <div className="rounded-[var(--radius-xl)] border border-dashed border-line px-6 py-16 text-center">
           <p className="display text-2xl text-navy">Sin parrilla para {MONTHS[mon - 1]}</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-carbon/55">Empieza en blanco o parte de una plantilla. También puedes duplicar un mes anterior desde su parrilla.</p>

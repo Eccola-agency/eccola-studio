@@ -18,7 +18,8 @@ import { CarouselGallery, ReelMedia, ScenesEditor, SlidesEditor } from "./Format
 import { reviewPost, updatePost } from "@/lib/content";
 import { FORMATS, PLATFORMS, POST_STATUS, POST_STATUS_ORDER } from "@/lib/constants";
 import { useSignedUrl, downloadUrl } from "@/lib/storage";
-import { cn, errMsg, fmtDate, stripHtml } from "@/lib/utils";
+import { cn, errMsg, fmtDate } from "@/lib/utils";
+import { fullCaption, splitCaption } from "@/lib/caption";
 import type { Client, ClientBrand, ContentMonth, Post, PostStatus, PostVersion, Profile, Project } from "@/lib/types";
 
 // Campos editables (el estado y los campos de aprobación los gestiona el servidor)
@@ -106,7 +107,7 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
     router.replace(`/clients/${clientId}/content`);
   }
 
-  const caption = [stripHtml(edit.copy_out), edit.hashtags].filter(Boolean).join("\n\n");
+  const caption = fullCaption(edit);
   const isAfterApproval = post.status === "approved" || post.status === "scheduled" || post.status === "published";
 
   return (
@@ -178,18 +179,24 @@ export function PostEditor({ clientId, postId }: { clientId: string; postId: str
 
           {tab === "content" ? (
             <div className="space-y-6">
-              <Field label="Concepto creativo"><Textarea value={edit.concept ?? ""} onChange={(e) => set("concept", e.target.value)} placeholder="La idea detrás de la pieza" /></Field>
-              <Field label="Hook"><Input value={edit.hook ?? ""} onChange={(e) => set("hook", e.target.value)} placeholder="La primera frase que detiene el scroll" /></Field>
-              <Field label="Copy in" hint="Texto que va dentro del diseño o video"><Textarea value={edit.copy_in ?? ""} onChange={(e) => set("copy_in", e.target.value)} /></Field>
+              <Field label="Concepto creativo" hint="Interno: no aparece en el entregable"><Textarea value={edit.concept ?? ""} onChange={(e) => set("concept", e.target.value)} placeholder="La idea detrás de la pieza" /></Field>
+              <Field label="Copy in" hint="Interno: texto que va dentro del diseño o video"><Textarea value={edit.copy_in ?? ""} onChange={(e) => set("copy_in", e.target.value)} /></Field>
               <div>
-                <span className="label">Copy out (caption)</span>
-                <RichText value={edit.copy_out} onChange={(v) => set("copy_out", v)} placeholder="Caption de la publicación" minimal />
-                <p className="mt-1 text-right text-[11px] text-carbon/35">{stripHtml(edit.copy_out).length} / 2200</p>
+                <span className="label">Copy out (caption completo)</span>
+                <RichText value={edit.copy_out} onChange={(v) => set("copy_out", v)} placeholder={"Escríbelo todo junto:\nhook (primera línea), cuerpo, CTA y hashtags al final"} minimal />
+                <p className="mt-1 text-right text-[11px] text-carbon/35">{fullCaption(edit).length} / 2200</p>
+                <CaptionSplitPreview post={edit} />
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="CTA"><Input value={edit.cta ?? ""} onChange={(e) => set("cta", e.target.value)} /></Field>
-                <Field label="Hashtags"><Input value={edit.hashtags ?? ""} onChange={(e) => set("hashtags", e.target.value)} placeholder="#marca #tema" /></Field>
-              </div>
+              {(edit.hook || edit.cta || edit.hashtags) && (
+                <div className="rounded-lg border border-dashed border-line p-3">
+                  <p className="mb-2 text-[11px] text-carbon/45">Campos de la versión anterior (se respetan en el entregable). Puedes pasarlos al copy out y borrarlos de aquí.</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label="Hook"><Input value={edit.hook ?? ""} onChange={(e) => set("hook", e.target.value)} /></Field>
+                    <Field label="CTA"><Input value={edit.cta ?? ""} onChange={(e) => set("cta", e.target.value)} /></Field>
+                    <Field label="Hashtags"><Input value={edit.hashtags ?? ""} onChange={(e) => set("hashtags", e.target.value)} /></Field>
+                  </div>
+                </div>
+              )}
 
               {edit.format === "carousel" && (
                 <section className="pt-2">
@@ -333,5 +340,18 @@ function TaskModal({ open, onClose, clientId, postId, projectId, team, postTitle
         </div>
       </div>
     </Modal>
+  );
+}
+
+function CaptionSplitPreview({ post }: { post: { copy_out: string | null; hook: string | null; cta: string | null; hashtags: string | null } }) {
+  const c = splitCaption(post);
+  if (!c.hook && !c.body && !c.cta && !c.hashtags) return null;
+  const row = (l: string, v: string) => v ? <div className="flex gap-3"><span className="w-16 shrink-0 text-[10px] font-medium uppercase tracking-wider text-carbon/40">{l}</span><span className="whitespace-pre-line text-xs text-carbon/75">{v}</span></div> : null;
+  return (
+    <div className="mt-2 space-y-1.5 rounded-lg bg-crema-deep/60 p-3">
+      <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-carbon/45">Así se separa en el entregable</p>
+      {row("Hook", c.hook)}{row("Cuerpo", c.body)}{row("CTA", c.cta)}{row("Hashtags", c.hashtags)}
+      {!c.cta && <p className="text-[10px] text-carbon/40">Sin CTA detectado: si lleva uno, ponlo en su propia línea al final (antes de los hashtags).</p>}
+    </div>
   );
 }

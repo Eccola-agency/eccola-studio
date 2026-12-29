@@ -1,5 +1,6 @@
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { feedSort } from "@/lib/feed";
+import { splitCaption } from "@/lib/caption";
 import { es } from "date-fns/locale";
 import { FORMATS, MONTHS, PLATFORMS, POST_STATUS } from "@/lib/constants";
 import { normalizeUrl, socialUrl, whatsappUrl } from "@/lib/utils";
@@ -103,7 +104,6 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
                               {s.image_path && d.urls[s.image_path] ? <img src={d.urls[s.image_path]} alt={`Diapositiva ${si + 1}`} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-xs text-carbon/40">En diseño</div>}
                               <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-crema">{si + 1}</span>
                             </div>
-                            {(s.text || s.copy_in) && <figcaption className="mt-1.5 text-xs text-carbon/70">{[s.text, s.copy_in].filter(Boolean).join(" — ")}</figcaption>}
                           </figure>
                         ))}
                       </div>
@@ -124,12 +124,12 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
                     <h3 className="display mt-2 text-3xl text-navy">{p.title}</h3>
                     <p className="mt-1 text-sm text-carbon/55">{p.scheduled_date ? format(new Date(p.scheduled_date + "T12:00:00"), "EEEE d 'de' MMMM", { locale: es }) : "Sin fecha"}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)} h` : ""}{p.pillar ? ` · ${p.pillar}` : ""}</p>
                     <dl className="mt-6 space-y-4 text-[15px] leading-relaxed">
-                      {p.concept && <div><dt className="eyebrow mb-1">Concepto</dt><dd>{p.concept}</dd></div>}
-                      {p.hook && <div><dt className="eyebrow mb-1">Hook</dt><dd className="font-medium">{p.hook}</dd></div>}
-                      {p.copy_in && <div><dt className="eyebrow mb-1">Copy in</dt><dd className="whitespace-pre-line">{p.copy_in}</dd></div>}
-                      {p.copy_out && <div><dt className="eyebrow mb-1">Copy out</dt><dd className="prose-eccola" dangerouslySetInnerHTML={{ __html: cleanHtml(p.copy_out) }} /></div>}
-                      {p.cta && <div><dt className="eyebrow mb-1">CTA</dt><dd>{p.cta}</dd></div>}
-                      {p.hashtags && <div><dt className="eyebrow mb-1">Hashtags</dt><dd className="text-navy/80">{p.hashtags}</dd></div>}
+                      {(() => { const c = splitCaption(p); return (<>
+                        {c.hook && <div><dt className="eyebrow mb-1">Hook</dt><dd className="font-medium">{c.hook}</dd></div>}
+                        {c.body && <div><dt className="eyebrow mb-1">Cuerpo</dt><dd className="whitespace-pre-line">{c.body}</dd></div>}
+                        {c.cta && <div><dt className="eyebrow mb-1">CTA</dt><dd>{c.cta}</dd></div>}
+                        {c.hashtags && <div><dt className="eyebrow mb-1">Hashtags</dt><dd className="text-navy/80">{c.hashtags}</dd></div>}
+                      </>); })()}
                       {p.format === "carousel" && p.slides.some((s) => s.text) && <div><dt className="eyebrow mb-1">Diapositivas</dt><dd><ol className="list-decimal pl-5">{p.slides.map((s) => <li key={s.id}>{s.text}</li>)}</ol></dd></div>}
                       {p.script && <div><dt className="eyebrow mb-1">Guion</dt><dd className="prose-eccola" dangerouslySetInnerHTML={{ __html: cleanHtml(p.script) }} /></div>}
                     </dl>

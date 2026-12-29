@@ -13,11 +13,12 @@ import { FORMATS } from "@/lib/constants";
 import { useSignedUrl } from "@/lib/storage";
 import { stripHtml } from "@/lib/utils";
 import type { Client, ClientBrand, Post } from "@/lib/types";
+import { feedSort } from "@/lib/feed";
 
 export default function GridPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [clean, setClean] = useState(false);
-  const [swap, setSwap] = useState(true);
+  const swap = true; // el feed sigue a las fechas: reordenar reasigna fechas
   const [range, setRange] = useState("6");
   const [open, setOpen] = useState<GridPost | null>(null);
   const [newPost, setNewPost] = useState(false);
@@ -27,9 +28,9 @@ export default function GridPage({ params }: { params: Promise<{ id: string }> }
     const since = new Date(); since.setMonth(since.getMonth() - Number(range));
     const q = sb.from("posts").select("*").eq("client_id", id).eq("platform", "instagram").in("format", ["post", "carousel", "reel"]).neq("status", "archived")
       .or(`scheduled_date.gte.${since.toISOString().slice(0, 10)},scheduled_date.is.null`)
-      .order("grid_position", { ascending: false }).limit(240);
+      .order("scheduled_date", { ascending: false, nullsFirst: true }).limit(240);
     const [posts, client, brand] = await Promise.all([q, sb.from("clients").select("trade_name").eq("id", id).single(), sb.from("client_brand").select("logo_path").eq("client_id", id).single()]);
-    return { posts: must(posts) as Post[], client: client.data as Pick<Client, "trade_name">, logo: (brand.data as Pick<ClientBrand, "logo_path">)?.logo_path };
+    return { posts: feedSort(must(posts) as Post[]), client: client.data as Pick<Client, "trade_name">, logo: (brand.data as Pick<ClientBrand, "logo_path">)?.logo_path };
   }, [id, range]);
   const logoUrl = useSignedUrl(data?.logo);
   const stats = useMemo(() => {
@@ -42,7 +43,7 @@ export default function GridPage({ params }: { params: Promise<{ id: string }> }
     const updates = computeReorder(ordered, swap);
     const map = new Map(updates.map((u) => [u.id, u]));
     const prev = data.posts;
-    setData({ ...data, posts: ordered.map((p) => ({ ...(p as Post), ...map.get(p.id)! })) });
+    setData({ ...data, posts: feedSort(ordered.map((p) => ({ ...(p as Post), ...map.get(p.id)! }))) });
     const sb = supabaseBrowser();
     const changed = updates.filter((u) => { const o = prev.find((p) => p.id === u.id)!; return o.grid_position !== u.grid_position || o.scheduled_date !== u.scheduled_date; });
     const res = await Promise.all(changed.map((u) => sb.from("posts").update({ grid_position: u.grid_position, scheduled_date: u.scheduled_date }).eq("id", u.id)));
@@ -95,8 +96,7 @@ export default function GridPage({ params }: { params: Promise<{ id: string }> }
                   <option value="1">Último mes</option><option value="3">Últimos 3 meses</option><option value="6">Últimos 6 meses</option><option value="12">Último año</option><option value="60">Todo</option>
                 </Select>
               </Field>
-              <Toggle checked={swap} onChange={setSwap} label="Al reordenar, reasignar fechas" />
-              <p className="text-xs leading-relaxed text-carbon/50">Con esta opción, el orden del grid y las fechas de la parrilla se mantienen sincronizados: la pieza de arriba a la izquierda queda con la fecha más reciente. Las publicaciones ya publicadas no se mueven de fecha.</p>
+              <p className="text-xs leading-relaxed text-carbon/50">El grid sigue las fechas de publicación, como Instagram: arriba a la izquierda va la más reciente. Si arrastras una pieza a otro lugar, las fechas se reacomodan para respetar ese orden (las ya publicadas no se mueven). Las piezas sin fecha aparecen al inicio.</p>
             </aside>
           )}
         </div>

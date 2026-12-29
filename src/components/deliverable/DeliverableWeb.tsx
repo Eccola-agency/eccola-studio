@@ -1,4 +1,5 @@
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
+import { feedSort } from "@/lib/feed";
 import { es } from "date-fns/locale";
 import { FORMATS, MONTHS, PLATFORMS, POST_STATUS } from "@/lib/constants";
 import { normalizeUrl, socialUrl, whatsappUrl } from "@/lib/utils";
@@ -14,7 +15,7 @@ export function DeliverableWeb({ d, pdfHref }: { d: DeliverableData; pdfHref: st
   const showClient = d.deliverable.mode !== "eccola";
   const mlabel = d.month ? `${MONTHS[d.month.month - 1]} ${d.month.year}` : "";
   const monthDate = d.month ? new Date(d.month.year, d.month.month - 1, 1) : new Date();
-  const grid = d.posts.filter((p) => p.platform === "instagram" && ["post", "carousel", "reel"].includes(p.format)).sort((a, b) => b.grid_position - a.grid_position);
+  const grid = feedSort(d.posts.filter((p) => p.platform === "instagram" && ["post", "carousel", "reel"].includes(p.format)));
   const cover = (p: Post) => { const c = p.cover_path ?? p.slides.find((s) => s.image_path)?.image_path; return c ? d.urls[c] : undefined; };
   const agencyLogo = d.agency?.logo_path ? d.urls[d.agency.logo_path] : undefined;
   const clientLogo = d.brand?.logo_path ? d.urls[d.brand.logo_path] : undefined;

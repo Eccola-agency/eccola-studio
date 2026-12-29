@@ -1,4 +1,5 @@
 import { Document, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { feedSort } from "../feed";
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
 import { FORMATS, MONTHS, PLATFORMS, POST_STATUS } from "../constants";
@@ -67,7 +68,7 @@ export function DeliverablePdf({ d, imgs }: { d: DeliverableData; imgs: Record<s
   const mlabel = d.month ? `${MONTHS[d.month.month - 1]} ${d.month.year}` : "";
   const accent = d.brand?.colors?.[0]?.hex && showClient && d.deliverable.mode === "client" ? d.brand.colors[0].hex : C.rosa;
   const monthDate = d.month ? new Date(d.month.year, d.month.month - 1, 1) : d.posts[0]?.scheduled_date ? new Date(d.posts[0].scheduled_date + "T12:00:00") : new Date();
-  const grid = [...d.posts].filter((p) => p.platform === "instagram" && ["post", "carousel", "reel"].includes(p.format)).sort((a, b) => b.grid_position - a.grid_position);
+  const grid = feedSort([...d.posts].filter((p) => p.platform === "instagram" && ["post", "carousel", "reel"].includes(p.format)));
 
   return (
     <Document title={d.deliverable.title} author={d.agency?.trade_name ?? "ECCOLA"} creator="ECCOLA STUDIO">

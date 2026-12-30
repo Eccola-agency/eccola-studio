@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell, Building2, CalendarDays, CheckCircle2, ChevronLeft, FileStack, FolderKanban, Grid3x3, Home,
-  ImageIcon, LayoutList, ListTodo, LogOut, Menu, Palette, Settings, Users, X, Share2, Sparkles,
+  ImageIcon, LayoutList, ListTodo, LogOut, Menu, Palette, Settings, Users, X, Share2, Sparkles, Wallet, Package,
 } from "lucide-react";
 import { SessionContext, type SessionCtx } from "@/lib/hooks";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -37,6 +37,7 @@ function clientNav(id: string) {
     { href: `${b}/projects`, label: "Proyectos", icon: FolderKanban },
     { href: `${b}/tasks`, label: "Tareas", icon: ListTodo },
     { href: `${b}/library`, label: "Biblioteca", icon: ImageIcon },
+    { href: `${b}/billing`, label: "Paquete y pagos", icon: Wallet },
     { href: `${b}/social`, label: "Redes sociales", icon: Share2 },
     { href: `${b}/deliverables`, label: "Entregables", icon: FileStack },
     { href: `${b}/team`, label: "Accesos", icon: Users },
@@ -92,10 +93,15 @@ export function Shell({ session, children }: { session: SessionCtx; children: Re
       <div className="space-y-0.5 border-t border-white/[.08] p-3">
         {session.profile.role === "admin" && (
           <>
-            <Link href="/settings" className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]", path.startsWith("/settings") && !path.includes("templates") ? "bg-crema text-navy" : "text-crema/65 hover:bg-white/[.06]")}>
+            <Link href="/settings" className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]", path.startsWith("/settings") && !path.includes("templates") && !path.includes("packages") ? "bg-crema text-navy" : "text-crema/65 hover:bg-white/[.06]")}>
               <Settings className="h-4 w-4 opacity-60" strokeWidth={1.75} /> Configuración
             </Link>
           </>
+        )}
+        {session.profile.role === "admin" && (
+          <Link href="/settings/packages" className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]", path.startsWith("/settings/packages") ? "bg-crema text-navy" : "text-crema/65 hover:bg-white/[.06]")}>
+            <Package className="h-4 w-4 opacity-60" strokeWidth={1.75} /> Paquetes
+          </Link>
         )}
         <Link href="/settings/templates" className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]", path.startsWith("/settings/templates") ? "bg-crema text-navy" : "text-crema/65 hover:bg-white/[.06]")}>
           <Sparkles className="h-4 w-4 opacity-60" strokeWidth={1.75} /> Plantillas

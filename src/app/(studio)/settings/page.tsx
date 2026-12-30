@@ -105,6 +105,13 @@ export default function IdentityPage() {
               <Button size="sm" variant="ghost" onClick={() => setA({ ...a, business_links: [...a.business_links, { label: "", url: "" }] })}><Plus className="h-3.5 w-3.5" />Enlace</Button>
             </div>
           </section>
+          <section>
+            <h2 className="display mb-4 text-xl text-navy">Portal del cliente</h2>
+            <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+              <Field label="Fecha límite para cambios" hint="Día de cada mes"><Input type="number" min={1} max={31} value={a.change_deadline_day ?? 25} onChange={(e) => setA({ ...a, change_deadline_day: Math.min(31, Math.max(1, Number(e.target.value) || 25)) })} /></Field>
+              <Field label="Frase de cierre del recordatorio" hint="Aparece después del paquete y la fecha límite"><Input value={a.portal_package_message ?? ""} onChange={(e) => setA({ ...a, portal_package_message: e.target.value })} placeholder="¡Hagámoslo distinto!" /></Field>
+            </div>
+          </section>
           <GoogleDriveSection />
           <section>
             <h2 className="display mb-4 text-xl text-navy">Documentos PDF</h2>

@@ -64,3 +64,12 @@ export const MONTHS = [
 ];
 
 export const BUCKET = "eccola";
+
+export const PAYMENT_CONCEPT: Record<string, string> = { package: "Paquete", ads: "Pauta", other: "Otro" };
+export const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
+  paid: { label: "Pagado", cls: "bg-lima text-carbon" },
+  pending: { label: "Pendiente", cls: "bg-carbon/[.07] text-carbon/70" },
+  overdue: { label: "Vencido", cls: "bg-rosa text-white" },
+  cancelled: { label: "Cancelado", cls: "bg-carbon/[.04] text-carbon/40 line-through" },
+};
+export const FREQUENCY: Record<string, string> = { monthly: "Mensual", biweekly: "Quincenal" };

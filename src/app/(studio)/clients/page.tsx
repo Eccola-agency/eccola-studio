@@ -10,7 +10,7 @@ import { useSignedUrls } from "@/lib/storage";
 import { cn, fmtDate } from "@/lib/utils";
 import type { Client } from "@/lib/types";
 
-type Row = Client & { client_brand: { logo_path: string | null } | null; posts: { count: number }[] };
+type Row = Client & { client_brand: { logo_path: string | null } | null; posts: { count: number }[]; packages: { name: string; summary: string | null } | null };
 
 export default function ClientsPage() {
   const { profile } = useSession();
@@ -18,7 +18,7 @@ export default function ClientsPage() {
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"active" | "paused" | "archived">("active");
   const { data, loading } = useData(async () =>
-    must(await supabaseBrowser().from("clients").select("*, client_brand(logo_path), posts(count)").order("trade_name")) as Row[], []);
+    must(await supabaseBrowser().from("clients").select("*, client_brand(logo_path), posts(count), packages(name,summary)").order("trade_name")) as Row[], []);
   const logos = useSignedUrls((data ?? []).map((c) => c.client_brand?.logo_path));
   const list = useMemo(() => (data ?? []).filter((c) => c.status === tab && (!q || c.trade_name.toLowerCase().includes(q.toLowerCase()) || c.industry?.toLowerCase().includes(q.toLowerCase()))), [data, q, tab]);
 
@@ -54,6 +54,9 @@ export default function ClientsPage() {
                   <div className="min-w-0">
                     <p className="display truncate text-lg text-navy">{c.trade_name}</p>
                     <p className="truncate text-xs text-carbon/50">{c.industry || "Sin giro"}</p>
+                    {c.packages ? (
+                      <p className="mt-1.5 truncate text-xs"><span className="rounded bg-navy px-1.5 py-0.5 font-medium text-crema">{c.packages.name}</span> <span className="text-carbon/55">{c.packages.summary}</span></p>
+                    ) : <p className="mt-1.5 text-[11px] text-carbon/35">Sin paquete asignado</p>}
                   </div>
                 </div>
                 <div className="mt-5 flex items-center justify-between text-[11px] text-carbon/45">

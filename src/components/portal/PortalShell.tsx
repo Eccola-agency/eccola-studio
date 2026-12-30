@@ -9,7 +9,7 @@ import { SessionContext } from "@/lib/hooks";
 import { cn, whatsappUrl } from "@/lib/utils";
 import type { AgencySettings, Profile } from "@/lib/types";
 
-export interface PortalClient { id: string; trade_name: string; accent_color: string | null; logoUrl: string | null }
+export interface PortalClient { id: string; trade_name: string; greeting_name: string | null; accent_color: string | null; logoUrl: string | null }
 const Ctx = createContext<{ client: PortalClient | null; clients: PortalClient[] }>({ client: null, clients: [] });
 export const usePortal = () => useContext(Ctx);
 const KEY = "eccola.portal.client";

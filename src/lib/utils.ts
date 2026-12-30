@@ -79,3 +79,14 @@ export function errMsg(e: unknown) {
   if (typeof e === "object" && e && "message" in e) return String((e as { message: string }).message);
   return "Error desconocido";
 }
+
+export function money(n: number | null | undefined) {
+  if (n == null) return "—";
+  return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+}
+
+/** Un pago pendiente con fecha vencida se muestra como vencido */
+export function effectiveStatus(p: { status: string; due_date: string | null }) {
+  if (p.status === "pending" && p.due_date && p.due_date < new Date().toISOString().slice(0, 10)) return "overdue";
+  return p.status;
+}

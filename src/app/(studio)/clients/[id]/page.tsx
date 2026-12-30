@@ -22,13 +22,15 @@ export default function ClientOverview({ params }: { params: Promise<{ id: strin
   const { data, loading } = useData(async () => {
     const sb = supabaseBrowser();
     const [c, i, m, p, a] = await Promise.all([
-      sb.from("clients").select("*").eq("id", id).single(),
+      sb.from("clients").select("*, packages(name,summary)").eq("id", id).single(),
       sb.from("client_internal").select("*").eq("client_id", id).maybeSingle(),
       sb.from("content_months").select("*").eq("client_id", id).order("year", { ascending: false }).order("month", { ascending: false }),
       sb.from("posts").select("id,status,title,scheduled_date,client_id").eq("client_id", id).neq("status", "archived"),
       sb.from("activity").select("*, profiles:actor_id(full_name,email)").eq("client_id", id).order("created_at", { ascending: false }).limit(15),
     ]);
-    return { client: must(c) as Client, internal: i.data as ClientInternal | null, months: (m.data ?? []) as ContentMonth[], posts: (p.data ?? []) as Post[], activity: (a.data ?? []) as Activity[] };
+    const cl = must(c) as Client & { packages?: { name: string; summary: string | null } | null };
+    const pkgInfo = cl.packages ?? null; delete cl.packages;
+    return { pkgInfo, client: cl as Client, internal: i.data as ClientInternal | null, months: (m.data ?? []) as ContentMonth[], posts: (p.data ?? []) as Post[], activity: (a.data ?? []) as Activity[] };
   }, [id]);
 
   const [form, setForm] = useState<Client | null>(null);
@@ -63,6 +65,9 @@ export default function ClientOverview({ params }: { params: Promise<{ id: strin
           <Link href={`/clients/${id}/content`}><Button variant="primary">Abrir parrilla</Button></Link>
         </>}>
         {form.contact_name && <>Contacto: {form.contact_name} · </>}Cliente desde {fmtDate(form.start_date, "MMMM yyyy")}
+        <Link href={`/clients/${id}/billing`} className="mt-2 flex w-fit items-center gap-2 text-xs hover:opacity-80">
+          {data.pkgInfo ? <><span className="rounded bg-navy px-1.5 py-0.5 font-medium text-crema">{data.pkgInfo.name}</span><span className="text-carbon/60">{data.pkgInfo.summary}</span></> : <span className="text-rosa">Asignar paquete →</span>}
+        </Link>
       </PageHeader>
 
       <div className="grid gap-10 xl:grid-cols-[1.5fr_1fr]">
@@ -97,6 +102,7 @@ export default function ClientOverview({ params }: { params: Promise<{ id: strin
               <Field label="Nombre comercial"><Input value={form.trade_name} onChange={(e) => setForm({ ...form, trade_name: e.target.value })} /></Field>
               <Field label="Nombre legal"><Input value={form.legal_name ?? ""} onChange={set("legal_name")} /></Field>
               <Field label="Giro empresarial"><Input value={form.industry ?? ""} onChange={set("industry")} /></Field>
+              <Field label="Nombre para el saludo del portal" hint={`Se verá "Hola, ${form.greeting_name || form.trade_name.split(" ")[0]}."`}><Input value={form.greeting_name ?? ""} onChange={set("greeting_name")} placeholder={form.trade_name.split(" ")[0]} /></Field>
               <Field label="Estado">
                 <Select value={form.status} onChange={set("status")}>
                   <option value="active">Activo</option><option value="paused">En pausa</option><option value="archived">Archivado</option>

@@ -22,6 +22,7 @@ export interface AgencySettings {
   email: string | null; phone: string | null; address: string | null; hours: string | null;
   contact_info: string | null; business_links: LinkItem[]; pdf_footer: string | null;
   logo_path: string | null; logo_variants: LogoVariant[]; updated_at: string;
+  change_deadline_day: number; portal_package_message: string | null;
 }
 
 export interface Client {
@@ -29,7 +30,20 @@ export interface Client {
   description: string | null; contact_name: string | null; email: string | null; phone: string | null;
   whatsapp: string | null; website: string | null; address: string | null;
   status: "active" | "paused" | "archived"; start_date: string | null; accent_color: string | null;
+  package_id: string | null; package_price: number | null; payment_frequency: "monthly" | "biweekly";
+  package_since: string | null; greeting_name: string | null;
   created_at: string; updated_at: string;
+}
+
+export interface Package {
+  id: string; name: string; summary: string | null; description: string | null; posts: number; reels: number;
+  stories: number; carousels_max: number; price: number | null; position: number; active: boolean;
+}
+export interface PackageChange { id: string; client_id: string; from_package: string | null; to_package: string | null; price: number | null; effective_date: string; note: string | null; created_at: string }
+export type PaymentStatus = "paid" | "pending" | "overdue" | "cancelled";
+export interface Payment {
+  id: string; client_id: string; concept: "package" | "ads" | "other"; description: string | null; period_start: string | null;
+  due_date: string | null; amount: number; status: PaymentStatus; paid_at: string | null; method: string | null; created_at: string;
 }
 
 export interface ClientInternal { client_id: string; notes: string | null; monthly_fee: number | null; internal_costs: string | null }

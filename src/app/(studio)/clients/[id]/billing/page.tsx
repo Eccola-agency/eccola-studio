@@ -8,6 +8,7 @@ import { Button, Empty, Field, Input, Modal, PageHeader, PageLoader, Select, Tex
 import { FREQUENCY, MONTHS, PAYMENT_CONCEPT, PAYMENT_STATUS } from "@/lib/constants";
 import { cn, effectiveStatus, errMsg, fmtDate, money } from "@/lib/utils";
 import type { Client, Package, PackageChange, Payment } from "@/lib/types";
+import { ensureNextPayment, nextPending } from "@/lib/billing";
 
 export default function BillingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -15,6 +16,7 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
   const isAdmin = profile.role === "admin";
   const [change, setChange] = useState(false);
   const [edit, setEdit] = useState<Partial<Payment> | null>(null);
+  const [editFrom, setEditFrom] = useState<string | undefined>(undefined);
   const [gen, setGen] = useState(false);
   const { confirm, node } = useConfirm();
   const sb = supabaseBrowser();
@@ -36,7 +38,10 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
   const name = (pid: string | null) => data.packages.find((p) => p.id === pid)?.name ?? "Sin paquete";
   const totals = data.payments.reduce((acc, p) => { const s = effectiveStatus(p); if (s !== "cancelled") acc[s] = (acc[s] ?? 0) + Number(p.amount); return acc; }, {} as Record<string, number>);
 
+  const next = nextPending(data.payments);
+
   async function setStatus(p: Payment, status: string) {
+    if (status === "paid") { setEditFrom(p.status); setEdit({ ...p, status: "paid", paid_at: p.paid_at ?? new Date().toISOString().slice(0, 10) }); return; }
     const { error } = await sb.from("payments").update({ status, paid_at: status === "paid" ? (p.paid_at ?? new Date().toISOString().slice(0, 10)) : null }).eq("id", p.id);
     if (error) return toast.error(error.message);
     reload();
@@ -95,10 +100,16 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
             {isAdmin && (
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setGen(true)} disabled={!pkg}><CalendarPlus className="h-3.5 w-3.5" />Generar pagos del mes</Button>
-                <Button size="sm" variant="primary" onClick={() => setEdit({ concept: "ads", status: "pending" })}><Plus className="h-3.5 w-3.5" />Pago</Button>
+                <Button size="sm" variant="primary" onClick={() => { setEditFrom(undefined); setEdit({ concept: "ads", status: "pending" }); }}><Plus className="h-3.5 w-3.5" />Pago</Button>
               </div>
             )}
           </div>
+          {next && (
+            <p className="mb-3 rounded-lg bg-crema-deep/60 px-3 py-2 text-sm">
+              Próximo pago: <b>{fmtDate(next.due_date)}</b> · {money(Number(next.amount))} · {PAYMENT_CONCEPT[next.concept]}
+              {effectiveStatus(next) === "overdue" && <span className="ml-2 text-rosa">vencido</span>}
+            </p>
+          )}
           <div className="mb-5 grid grid-cols-3 gap-3">
             {[["paid", "Pagado"], ["pending", "Pendiente"], ["overdue", "Vencido"]].map(([k, l]) => (
               <div key={k} className="rounded-xl border border-line bg-white/50 p-4"><p className={cn("display text-2xl", k === "overdue" && totals[k!] ? "text-rosa" : "text-navy")}>{money(totals[k!] ?? 0)}</p><p className="text-xs text-carbon/50">{l}</p></div>
@@ -112,7 +123,7 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
             <div className="overflow-x-auto rounded-[var(--radius-xl)] border border-line">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-crema-deep/50 text-[10px] uppercase tracking-wider text-carbon/45">
-                  <tr><th className="px-3 py-2.5 font-medium">Concepto</th><th className="font-medium">Detalle</th><th className="font-medium">Vence</th><th className="font-medium">Monto</th><th className="font-medium">Estado</th><th /></tr>
+                  <tr><th className="px-3 py-2.5 font-medium">Concepto</th><th className="font-medium">Detalle</th><th className="font-medium">Fecha límite</th><th className="font-medium">Fecha de pago</th><th className="font-medium">Monto</th><th className="font-medium">Estado</th><th /></tr>
                 </thead>
                 <tbody>
                   {data.payments.map((p) => {
@@ -120,8 +131,9 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
                     return (
                       <tr key={p.id} className="border-t border-line/70">
                         <td className="px-3 py-2.5 font-medium">{PAYMENT_CONCEPT[p.concept]}</td>
-                        <td className="pr-3 text-xs text-carbon/60">{p.description ?? "—"}{p.paid_at && st === "paid" ? <span className="block text-carbon/40">Pagado el {fmtDate(p.paid_at)}{p.method ? ` · ${p.method}` : ""}</span> : null}</td>
+                        <td className="pr-3 text-xs text-carbon/60">{p.description ?? "—"}{p.method && st === "paid" ? <span className="block text-carbon/40">{p.method}</span> : null}</td>
                         <td className="whitespace-nowrap pr-3 text-xs text-carbon/60">{fmtDate(p.due_date)}</td>
+                        <td className="whitespace-nowrap pr-3 text-xs">{p.paid_at && st === "paid" ? fmtDate(p.paid_at) : <span className="text-carbon/30">—</span>}</td>
                         <td className="whitespace-nowrap pr-3">{money(Number(p.amount))}</td>
                         <td className="pr-3">
                           {isAdmin ? (
@@ -133,7 +145,7 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
                         </td>
                         <td className="whitespace-nowrap pr-2 text-right">
                           {isAdmin && <>
-                            <Button size="icon" variant="ghost" onClick={() => setEdit(p)} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => { setEditFrom(undefined); setEdit(p); }} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
                             <Button size="icon" variant="ghost" aria-label="Eliminar" onClick={async () => { if (await confirm("¿Eliminar este pago?")) { await sb.from("payments").delete().eq("id", p.id); reload(); } }}><Trash2 className="h-3.5 w-3.5" /></Button>
                           </>}
                         </td>
@@ -148,7 +160,7 @@ export default function BillingPage({ params }: { params: Promise<{ id: string }
       </div>
 
       <ChangePackageModal open={change} onClose={() => setChange(false)} client={data.client} packages={data.packages} onDone={reload} />
-      <PaymentModal payment={edit} onClose={() => setEdit(null)} clientId={id} onDone={reload} />
+      <PaymentModal payment={edit} origStatus={editFrom} onClose={() => { setEdit(null); setEditFrom(undefined); }} clientId={id} onDone={reload} />
       <GenerateModal open={gen} onClose={() => setGen(false)} client={data.client} pkg={pkg} price={price} onDone={reload} />
       {node}
     </div>
@@ -207,7 +219,7 @@ function ChangePackageModal({ open, onClose, client, packages, onDone }: { open:
   );
 }
 
-function PaymentModal({ payment, onClose, clientId, onDone }: { payment: Partial<Payment> | null; onClose: () => void; clientId: string; onDone: () => void }) {
+function PaymentModal({ payment, origStatus, onClose, clientId, onDone }: { payment: Partial<Payment> | null; origStatus?: string; onClose: () => void; clientId: string; onDone: () => void }) {
   const [f, setF] = useState<Partial<Payment>>({});
   const [key, setKey] = useState<string | null>(null);
   const k = payment ? payment.id ?? "new" : null;
@@ -225,7 +237,13 @@ function PaymentModal({ payment, onClose, clientId, onDone }: { payment: Partial
         const { error } = f.id ? await sb.from("payments").update(row).eq("id", f.id) : await sb.from("payments").insert(row);
         setLoading(false);
         if (error) return toast.error(error.message);
-        toast.success("Pago guardado"); onClose(); onDone();
+        const was = origStatus ?? payment.status;
+        let msg = "Pago guardado";
+        if (row.status === "paid" && was !== "paid") {
+          const due = await ensureNextPayment(sb, clientId, row);
+          if (due) msg = `Pago registrado. Siguiente pago pendiente: ${fmtDate(due)}`;
+        }
+        toast.success(msg); onClose(); onDone();
       }}>Guardar</Button>
     </>}>
       <div className="space-y-3">
@@ -235,12 +253,12 @@ function PaymentModal({ payment, onClose, clientId, onDone }: { payment: Partial
         </div>
         <Field label="Detalle"><Input value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Ej. Pauta Meta · Enero 2027" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Fecha de pago"><Input type="date" value={f.due_date ?? ""} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
+          <Field label="Fecha límite"><Input type="date" value={f.due_date ?? ""} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
           <Field label="Estado"><Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as Payment["status"] })}>{Object.entries(PAYMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
         </div>
         {f.status === "paid" && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Pagado el"><Input type="date" value={f.paid_at ?? ""} onChange={(e) => setF({ ...f, paid_at: e.target.value })} /></Field>
+            <Field label="Fecha de pago" hint="Día en que se realizó"><Input type="date" value={f.paid_at ?? ""} onChange={(e) => setF({ ...f, paid_at: e.target.value })} /></Field>
             <Field label="Método"><Input value={f.method ?? ""} onChange={(e) => setF({ ...f, method: e.target.value })} placeholder="Transferencia…" /></Field>
           </div>
         )}

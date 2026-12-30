@@ -10,6 +10,7 @@ import { useSignedUrls } from "@/lib/storage";
 import { cn, effectiveStatus, fmtDate, money } from "@/lib/utils";
 import { PAYMENT_CONCEPT, PAYMENT_STATUS } from "@/lib/constants";
 import type { Package, Payment, Post } from "@/lib/types";
+import { nextPending } from "@/lib/billing";
 
 export default function PortalHome() {
   const { client } = usePortal();
@@ -109,12 +110,17 @@ export default function PortalHome() {
                 {extra.pkg ? <>Paquete {extra.pkg.name}: {money(extra.price)} al mes{extra.frequency === "biweekly" && extra.price ? `, en pagos quincenales de ${money(extra.price / 2)}` : ""}. </> : null}
                 La pauta (publicidad) se registra aparte.
               </p>
+              {(() => { const n = nextPending(extra.payments); return n ? (
+                <p className={cn("mb-4 rounded-xl px-4 py-3 text-sm", effectiveStatus(n) === "overdue" ? "bg-rosa/15" : "bg-lima/25")}>
+                  {effectiveStatus(n) === "overdue" ? "Tienes un pago vencido" : "Tu próximo pago"}: <b>{money(Number(n.amount))}</b> · {PAYMENT_CONCEPT[n.concept]} · fecha límite <b>{fmtDate(n.due_date, "d 'de' MMMM")}</b>
+                </p>
+              ) : null; })()}
               <ul className="divide-y divide-line border-y border-line">
                 {extra.payments.map((p) => {
                   const st = effectiveStatus(p);
                   return (
                     <li key={p.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                      <span className="w-20 text-xs text-carbon/50">{fmtDate(p.due_date, "d MMM yy")}</span>
+                      <span className="w-24 text-xs text-carbon/50">{st === "paid" && p.paid_at ? <>Pagado<br />{fmtDate(p.paid_at, "d MMM yy")}</> : <>Fecha límite<br />{fmtDate(p.due_date, "d MMM yy")}</>}</span>
                       <span className="min-w-0 flex-1"><span className="font-medium">{PAYMENT_CONCEPT[p.concept]}</span>{p.description && <span className="block truncate text-xs text-carbon/50">{p.description}</span>}</span>
                       <span className="w-24 text-right">{money(Number(p.amount))}</span>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", PAYMENT_STATUS[st]!.cls)}>{PAYMENT_STATUS[st]!.label}</span>

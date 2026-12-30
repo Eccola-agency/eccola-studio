@@ -9,7 +9,7 @@ import { FORMATS } from "@/lib/constants";
 import { fmtDate } from "@/lib/utils";
 import type { Approval, PostVersion } from "@/lib/types";
 
-export function VersionHistory({ postId, refreshKey, onRestore }: { postId: string; refreshKey?: unknown; onRestore?: (v: PostVersion) => void }) {
+export function VersionHistory({ postId, refreshKey, onRestore, clientView }: { postId: string; refreshKey?: unknown; onRestore?: (v: PostVersion) => void; clientView?: boolean }) {
   const [open, setOpen] = useState<PostVersion | null>(null);
   const { data, loading } = useData(async () => {
     const sb = supabaseBrowser();
@@ -52,26 +52,26 @@ export function VersionHistory({ postId, refreshKey, onRestore }: { postId: stri
       </ul>
       <Modal open={!!open} onClose={() => setOpen(null)} title={`Versión ${open?.version}`} size="lg"
         footer={onRestore && open && <Button onClick={() => { onRestore(open); setOpen(null); }}>Restaurar este contenido</Button>}>
-        {open && <VersionView v={open} />}
+        {open && <VersionView v={open} clientView={clientView} />}
       </Modal>
     </>
   );
 }
 
-export function VersionView({ v }: { v: PostVersion }) {
+export function VersionView({ v, clientView }: { v: PostVersion; clientView?: boolean }) {
   const s = v.snapshot;
   const row = (label: string, val: React.ReactNode) => val ? <div className="border-b border-line py-3"><p className="eyebrow mb-1">{label}</p><div className="text-sm">{val}</div></div> : null;
   return (
     <div>
       <p className="mb-2 text-xs text-carbon/45">{fmtDate(v.created_at, "d MMM yyyy, HH:mm")} · {s.format ? FORMATS[s.format] : ""}</p>
-      {row("Concepto", s.concept)}
+      {!clientView && row("Concepto", s.concept)}
       {row("Hook", s.hook)}
-      {row("Copy in", s.copy_in && <p className="whitespace-pre-line">{s.copy_in}</p>)}
+      {!clientView && row("Copy in", s.copy_in && <p className="whitespace-pre-line">{s.copy_in}</p>)}
       {row("Copy out", s.copy_out && <RichText readOnly value={s.copy_out} />)}
       {row("CTA", s.cta)}
       {row("Hashtags", s.hashtags)}
       {row("Guion", s.script && <RichText readOnly value={s.script} />)}
-      {s.slides && s.slides.length > 0 && row("Slides", <ol className="list-decimal pl-5">{s.slides.map((x) => <li key={x.id}>{x.text}</li>)}</ol>)}
+      {!clientView && s.slides && s.slides.length > 0 && row("Slides", <ol className="list-decimal pl-5">{s.slides.map((x) => <li key={x.id}>{x.text}</li>)}</ol>)}
     </div>
   );
 }

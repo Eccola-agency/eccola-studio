@@ -12,6 +12,7 @@ import { PostPreview } from "@/components/posts/Preview";
 import { Comments } from "@/components/posts/Comments";
 import { VersionHistory } from "@/components/posts/History";
 import { reviewPost } from "@/lib/content";
+import { splitCaption } from "@/lib/caption";
 import { FORMATS, PLATFORMS } from "@/lib/constants";
 import { downloadUrl } from "@/lib/storage";
 import { errMsg, fmtDate, stripHtml } from "@/lib/utils";
@@ -77,20 +78,19 @@ export default function PortalPost({ params }: { params: Promise<{ id: string }>
           {post.status === "published" && post.published_at && <p className="mt-6 rounded-xl bg-carbon/5 px-4 py-3 text-sm">Publicado el {fmtDate(post.published_at, "d 'de' MMMM")}.</p>}
 
           <div className="mt-4">
-            {sec("Concepto", post.concept)}
-            {sec("Hook", post.hook)}
-            {sec("Copy in", post.copy_in && <p className="whitespace-pre-line">{post.copy_in}</p>)}
-            {sec("Copy out", post.copy_out && <RichText readOnly value={post.copy_out} />)}
-            {sec("CTA", post.cta)}
-            {sec("Hashtags", post.hashtags && <span className="text-navy/80">{post.hashtags}</span>)}
-            {post.format === "carousel" && post.slides.length > 0 && sec("Diapositivas", <ol className="space-y-2">{post.slides.map((s, i) => <li key={s.id} className="flex gap-3"><span className="display text-navy">{i + 1}</span><span>{s.text}{s.copy_in && <span className="block text-sm text-carbon/55">{s.copy_in}</span>}</span></li>)}</ol>)}
+            {(() => { const c = splitCaption(post); return <>
+              {sec("Hook", c.hook)}
+              {sec("Cuerpo", c.body && <p className="whitespace-pre-line">{c.body}</p>)}
+              {sec("CTA", c.cta)}
+              {sec("Hashtags", c.hashtags && <span className="text-navy/80">{c.hashtags}</span>)}
+            </>; })()}
             {sec("Guion", post.script && <RichText readOnly value={post.script} />)}
             {post.scenes.length > 0 && sec("Escenas", <ol className="space-y-2 text-sm">{post.scenes.map((s, i) => <li key={s.id}><b>E{i + 1}.</b> {s.description}{s.on_screen_text && <span className="block text-carbon/55">Texto: {s.on_screen_text}</span>}{s.voice && <span className="block text-carbon/55">Voz: {s.voice}</span>}</li>)}</ol>)}
           </div>
 
           <div className="mt-8">
             <Tabs value={tab} onChange={setTab} className="mb-4" items={[{ value: "comments", label: "Comentarios" }, { value: "history", label: "Versiones y aprobaciones" }]} />
-            {tab === "comments" ? <Comments key={hk} target={{ post_id: post.id }} allowInternal={false} currentUserId={profile.id} version={post.current_version || undefined} /> : <VersionHistory postId={post.id} refreshKey={hk} />}
+            {tab === "comments" ? <Comments key={hk} target={{ post_id: post.id }} allowInternal={false} currentUserId={profile.id} version={post.current_version || undefined} /> : <VersionHistory postId={post.id} refreshKey={hk} clientView />}
           </div>
         </div>
       </div>

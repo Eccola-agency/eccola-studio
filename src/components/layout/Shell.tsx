@@ -112,7 +112,7 @@ export function Shell({ session, children }: { session: SessionCtx; children: Re
             <p className="truncate text-xs font-medium text-crema">{session.profile.full_name ?? session.profile.email}</p>
             <p className="text-[10px] text-crema/45">{session.profile.role === "admin" ? "Administración" : "Colaborador"}</p>
           </div>
-          <form action="/auth/signout" method="post">
+          <form action="/auth/signout" method="post" onSubmit={() => { try { localStorage.removeItem("eccola-signed-v1"); } catch {} }}>
             <button className="rounded p-1 text-crema/40 hover:text-crema" title="Cerrar sesión"><LogOut className="h-3.5 w-3.5" /></button>
           </form>
         </div>

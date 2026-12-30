@@ -4,8 +4,25 @@ import { supabaseBrowser } from "./supabase/client";
 import { BUCKET } from "./constants";
 import { safeFileName } from "./utils";
 
-const cache = new Map<string, { url: string; exp: number }>();
-const TTL = 60 * 60; // 1 h
+const TTL = 60 * 60 * 12; // 12 h
+const LS_KEY = "eccola-signed-v1";
+/** Las URLs firmadas se guardan en el navegador: la misma URL = la imagen sale de la caché, sin volver a descargarla */
+const cache: Map<string, { url: string; exp: number }> = (() => {
+  try {
+    if (typeof window === "undefined") return new Map();
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) ?? "{}") as Record<string, { url: string; exp: number }>;
+    const now = Date.now() / 1000;
+    return new Map(Object.entries(raw).filter(([, v]) => v.exp > now + 300));
+  } catch { return new Map(); }
+})();
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function persist() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries([...cache.entries()].slice(-800)))); } catch { /* sin almacenamiento */ }
+  }, 500);
+}
 
 export const MAX_UPLOAD_MB = 200;
 
@@ -32,7 +49,7 @@ export async function uploadFile(prefix: string, input: File): Promise<string> {
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`El archivo supera ${MAX_UPLOAD_MB} MB`);
   const path = `${prefix.replace(/\/$/, "")}/${safeFileName(file.name)}`;
   const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, file, {
-    cacheControl: "3600", upsert: false, contentType: file.type || undefined,
+    cacheControl: "31536000", upsert: false, contentType: file.type || undefined,
   });
   if (error) {
     const big = /exceed|too large|maximum allowed size|413/i.test(error.message);
@@ -47,7 +64,7 @@ export async function removeFiles(paths: string[]) {
   if (!paths.length) return;
   const { error } = await supabaseBrowser().storage.from(BUCKET).remove(paths);
   if (error) throw error;
-  paths.forEach((p) => cache.delete(p));
+  paths.forEach((p) => cache.delete(p)); persist();
 }
 
 export async function signUrls(paths: (string | null | undefined)[]): Promise<Record<string, string>> {
@@ -63,6 +80,7 @@ export async function signUrls(paths: (string | null | undefined)[]): Promise<Re
     data?.forEach((d: { path: string | null; signedUrl: string | null }) => {
       if (d.path && d.signedUrl) { out[d.path] = d.signedUrl; cache.set(d.path, { url: d.signedUrl, exp: now + TTL }); }
     });
+    persist();
   }
   return out;
 }

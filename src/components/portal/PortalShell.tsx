@@ -56,7 +56,7 @@ export function PortalShell({ profile, agency, agencyLogoUrl, clients, children 
               <div className="ml-auto flex items-center gap-1">
                 {profile.role !== "client" && <Link href="/" className="mr-2 rounded bg-lima/30 px-2 py-1 text-[10px] font-medium text-carbon">Vista de cliente · volver al estudio</Link>}
                 <Notifications userId={profile.id} />
-                <form action="/auth/signout" method="post"><button className="rounded-lg p-2 text-carbon/50 hover:bg-carbon/5" title="Cerrar sesión"><LogOut className="h-4 w-4" /></button></form>
+                <form action="/auth/signout" method="post" onSubmit={() => { try { localStorage.removeItem("eccola-signed-v1"); } catch {} }}><button className="rounded-lg p-2 text-carbon/50 hover:bg-carbon/5" title="Cerrar sesión"><LogOut className="h-4 w-4" /></button></form>
               </div>
             </div>
           </header>
